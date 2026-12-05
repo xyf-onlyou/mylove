@@ -2249,8 +2249,22 @@ button{-webkit-focus-ring-color:transparent}
   function appendMsg(m){
     const box = $('#msgScroll');
     const c = currentChat();
+    if(!box) return;
+
     const idx = c ? c.msgs.length - 1 : -1;
-    box.insertAdjacentHTML('beforeend', msgHTML(m, true).replace('<div class="msg ', '<div data-mi="'+idx+'" class="msg '));
+    const html = msgHTML(m, true).replace('<div class="msg ', '<div data-mi="'+idx+'" class="msg ');
+
+    // 让「正在输入」始终留在消息列表最底部：
+    // 新消息插到 typing 节点前面，而不是插到它后面。
+    let typing = box.querySelector('.msg.typingwrap');
+    if(typing && !(c && rt[c.id] && rt[c.id].pending)){
+      // 兜底清理：本轮已经结束但仍有残留动画
+      typing.remove();
+      typing = null;
+    }
+    if(typing) typing.insertAdjacentHTML('beforebegin', html);
+    else box.insertAdjacentHTML('beforeend', html);
+
     bindListenInviteActions(box);
     box.scrollTop = box.scrollHeight;
   }
@@ -2400,6 +2414,16 @@ button{-webkit-focus-ring-color:transparent}
     clearTimeout(r.readTimer); clearTimeout(r.holdTimer);
     r.pending = false; r.sent = 0; r.target = 0; r.nextContent = null;
     removeTyping(id);
+  }
+  // 本轮回复真正结束：先把布尔状态置 false，再移除 DOM 里的动画节点
+  function endReply(c){
+    if(!c) return;
+    const r = rtOf(c.id);
+    r.pending = false;
+    r.sent = 0;
+    r.target = 0;
+    r.nextContent = null;
+    removeTyping(c.id);
   }
   function removeTyping(id){
     const box = $('#msgScroll');
@@ -2653,22 +2677,26 @@ button{-webkit-focus-ring-color:transparent}
     const r = rtOf(c.id);
     if(token != null && r.token !== token) return;
     r.timers = [];
-    removeTyping(c.id);
-    if(!S.chats.some(x=>x.id===c.id)) { r.pending=false; r.sent=0; return; }
     try {
-      const st = c.settings || defRole();if(st.readNoReply && Math.random()*100 < Math.max(0, Math.min(100, Number(st.readNoReplyProb ?? 0)))){
-        markRead(c, 'noReply'); r.pending = false; r.sent = 0; r.nextContent = null; return;
+      removeTyping(c.id);
+      if(!S.chats.some(x=>x.id===c.id)){ endReply(c); return; }
+
+      const st = c.settings || defRole();
+      if(st.readNoReply && Math.random()*100 < Math.max(0, Math.min(100, Number(st.readNoReplyProb ?? 0)))){
+        // 先结束状态再渲染，避免 markRead -> renderMessages 又把动画插回来
+        endReply(c);
+        markRead(c, 'noReply');
+        return;
       }
       markRead(c, 'read');
       const content = r.nextContent || pickReplyContent(c);
       r.nextContent = null;
       if(!content){
-        r.pending = false; r.sent = 0; r.target = 0;
+        endReply(c);
         const allCards = (S.groups||[]).reduce((n,g)=>n+(g ? (Array.isArray(g.cards)?g.cards.length:Array.isArray(g.phrases)?g.phrases.length:Array.isArray(g.items)?g.items.length:Array.isArray(g.list)?g.list.length:0) : 0),0);
         const allowedCards = allCardsFor(c).length;
         const reason = allCards && !allowedCards ? '没有可用字卡：请启用字卡分组并将分组授权给该角色' : '没有可回复内容：请先添加并启用字卡，或添加角色表情包';
         toast(reason);
-        if(activeChatId===c.id) removeTyping(c.id);
         return;
       }
       const lastOut = (c.msgs||[]).filter(m=>m.t==='out' || m.dir==='out' || m.sender==='me').slice(-1)[0];
@@ -2681,7 +2709,7 @@ button{-webkit-focus-ring-color:transparent}
       r.sent++;
       if(r.sent < r.target){
         r.nextContent = pickReplyContent(c);
-        if(!r.nextContent){ r.pending = false; r.sent = 0; r.target = 0; return; }
+        if(!r.nextContent){ endReply(c); return; }
         const gap = 900 + Math.random()*1800;
         const nextTimer = setTimeout(function(){
           if(r.token !== token || !r.pending) return;
@@ -2689,12 +2717,17 @@ button{-webkit-focus-ring-color:transparent}
         }, gap);
         r.timers.push(nextTimer);
         showTyping(c.id);
-      } else { r.pending = false; r.sent = 0; r.target = 0; }
+      } else {
+        // 最后一条已经写入并渲染，立刻关闭「正在输入」
+        endReply(c);
+      }
     } catch(err) {
       console.error('角色回复失败：', err);
-      r.pending = false; r.sent = 0; r.target = 0; r.nextContent = null;
-      removeTyping(c.id);
+      endReply(c);
       toast('角色回复出错：'+(err && err.message ? err.message : '请检查字卡数据'));
+    } finally {
+      // 兜底：只要本轮回复已经结束，无论从哪个分支返回，都强制移除动画
+      if(!r.pending) removeTyping(c.id);
     }
   }
 
