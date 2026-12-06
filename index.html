@@ -74,6 +74,22 @@ input,textarea{font-family:inherit}
   .phone{width:100vw;height:100dvh;border-radius:0;border:0}
 }
 
+/* 启动遮罩：等 IndexedDB 读取完再显示，避免先闪一下空列表 */
+.boot-mask{
+  position:absolute;inset:0;z-index:200;
+  background:var(--bg);color:var(--ink-3);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+  font-size:11.5px;letter-spacing:.12em;
+  transition:opacity .3s var(--ease),visibility 0s .3s;
+}
+.boot-mask.off{opacity:0;visibility:hidden;pointer-events:none}
+.boot-spinner{
+  width:26px;height:26px;border-radius:50%;
+  border:2px solid var(--line);border-top-color:var(--ink);
+  animation:bootspin .8s linear infinite;
+}
+@keyframes bootspin{to{transform:rotate(360deg)}}
+
 /* 状态栏：固定 48px，flex 垂直居中，上下留白均分（约 15px） */
 .statusbar{
   flex:0 0 48px;
@@ -1292,7 +1308,13 @@ button{-webkit-focus-ring-color:transparent}
 
 <div class="phone" id="phone">
 
-  <!-- 全局状态栏 / 顶栏（进入聊天详情时隐藏） -->
+  <!-- 启动遮罩：IndexedDB 读取完成后淡出 -->
+  <div class="boot-mask" id="bootMask" aria-hidden="true">
+    <span class="boot-spinner"></span>
+    <span>载入中…</span>
+  </div>
+
+  <!-- 状态栏 / 顶栏（进入聊天详情时隐藏） -->
   <div class="statusbar" id="global-top-bar">
     <span id="sbTime">--:--</span>
     <span class="sb-r">
@@ -1846,25 +1868,50 @@ button{-webkit-focus-ring-color:transparent}
   };
   const pad2d = n => String(n).padStart(2,'0');
   const pad2 = pad2d;
-  let quotaWarned = false;
-  /* ===== 大容量存储兜底（IndexedDB）：localStorage 只有约 5MB ===== */
+  let idbNoticeShown = false;
+  function noticeIdbMode(){
+    if(idbNoticeShown) return;
+    idbNoticeShown = true;
+    console.log('已切换至 IndexedDB');
+  }
+
+  /* ===== 主存储：IndexedDB =====
+     localStorage 只作为旧数据迁移来源 / IDB 不可用时的兜底。
+     图片等大体积内容不再写入 localStorage，避免 5MB 配额提示。 */
   let idbDb = null, idbTimer = null;
+  let storageReady = false;   // IndexedDB 读取完成前不写库，避免默认数据覆盖旧数据
+
+  function legacyLocalSave(){
+    try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(_){}
+  }
+
   function idbSave(){
     try{
-      if(!window.indexedDB) return;
-      if(idbDb){
+      if(!window.indexedDB){ legacyLocalSave(); return; }
+
+      const write = function(){
         const tx = idbDb.transaction('kv','readwrite');
         tx.objectStore('kv').put(JSON.stringify(S), 'S');
-        return;
-      }
+        tx.oncomplete = function(){
+          try{
+            // 迁移成功后才删除 localStorage 旧快照，释放约 5MB 空间
+            if(localStorage.getItem(KEY) != null){
+              noticeIdbMode();
+              localStorage.removeItem(KEY);
+            }
+          }catch(_){}
+        };
+        tx.onerror = function(){ legacyLocalSave(); };
+        tx.onabort = function(){ legacyLocalSave(); };
+      };
+
+      if(idbDb){ write(); return; }
+
       const req = indexedDB.open('zikao-app', 1);
       req.onupgradeneeded = function(){ req.result.createObjectStore('kv'); };
-      req.onsuccess = function(){
-        idbDb = req.result;
-        const tx = idbDb.transaction('kv','readwrite');
-        tx.objectStore('kv').put(JSON.stringify(S), 'S');
-      };
-    }catch(_){}
+      req.onsuccess = function(){ idbDb = req.result; write(); };
+      req.onerror = function(){ legacyLocalSave(); };
+    }catch(_){ legacyLocalSave(); }
   }
   function idbLoad(done){
     let finished = false;
@@ -1909,13 +1956,11 @@ button{-webkit-focus-ring-color:transparent}
     }catch(_){ finish(); }
   }
   const save = ()=>{
+    if(!storageReady) return;
     S._v = (S._v || 0) + 1;
-    try{ localStorage.setItem(KEY, JSON.stringify(S)); }
-    catch(e){
-      if(!quotaWarned){ quotaWarned = true; setTimeout(()=>{ try{ toast('本地空间不足，已自动切换大容量存储'); }catch(_){} }, 50); }
-    }
+    // 主存储：IndexedDB；150ms 防抖，避免频繁写入大对象
     clearTimeout(idbTimer);
-    idbTimer = setTimeout(idbSave, 200);
+    idbTimer = setTimeout(idbSave, 150);
   };
 
   /* ---------- 活跃时间（用于离线补发） ---------- */
@@ -3524,7 +3569,10 @@ button{-webkit-focus-ring-color:transparent}
 
   $('#docNew').onclick = function(){ openDocEditor(null); };
 
-  /* 读取本地文件为 dataURL；图片自动压缩到 640px，避免撑爆 localStorage（约 5MB） */
+  /* 读取本地图片为 dataURL。
+     本项目是纯本地应用，没有云端上传，图片必须保存在本地；
+     为了控制 IndexedDB 体积：最长边压到 512px，JPEG/WebP 有损压缩。
+     如果以后接入云端，应改为上传后只保存 URL，不再存 Base64。 */
   function readFileAsURL(file){
     return new Promise((res, rej)=>{
       const type = (file && file.type) || '';
@@ -3534,7 +3582,7 @@ button{-webkit-focus-ring-color:transparent}
         img.onload = function(){
           URL.revokeObjectURL(url);
           let w = img.naturalWidth || 1, h = img.naturalHeight || 1;
-          const maxDim = 640;
+          const maxDim = 512;
           const scale = Math.min(1, maxDim / Math.max(w, h));
           w = Math.max(1, Math.round(w * scale));
           h = Math.max(1, Math.round(h * scale));
@@ -3544,10 +3592,10 @@ button{-webkit-focus-ring-color:transparent}
           const isPNG = type.indexOf('png') >= 0;
           let out = null;
           if(isPNG){
-            try{ out = cv.toDataURL('image/webp', 0.85); }catch(e){}
+            try{ out = cv.toDataURL('image/webp', 0.82); }catch(e){}
             if(!out || out.indexOf('data:image/webp') !== 0) out = cv.toDataURL('image/png');
           } else {
-            out = cv.toDataURL('image/jpeg', 0.82);
+            out = cv.toDataURL('image/jpeg', 0.78);
           }
           res(out);
         };
@@ -6477,7 +6525,16 @@ button{-webkit-focus-ring-color:transparent}
       if(it.state==='pending'){ it.state='done'; it.verdict = VERDICTS[Math.floor(Math.random()*VERDICTS.length)]; }
     });
   }); });
-  save();
+
+  function syncChatFilterSeg(){
+    $$('#chatSeg button').forEach(function(b,i){
+      if(b.dataset.filter===S.filter){
+        $$('#chatSeg button').forEach(function(x){ x.classList.remove('active'); });
+        b.classList.add('active');
+        moveSeg($('#chatSeg'), $('#segPill'), i, 3);
+      }
+    });
+  }
 
   scheduleProactiveCall();
 
@@ -6485,7 +6542,7 @@ button{-webkit-focus-ring-color:transparent}
   setInterval(function(){
     if(Math.random() < 0.22) rolePostMoment();
   }, 45000);
-  $$('#chatSeg button').forEach((b,i)=>{ if(b.dataset.filter===S.filter){ $$('#chatSeg button').forEach(x=>x.classList.remove('active')); b.classList.add('active'); moveSeg($('#chatSeg'), $('#segPill'), i, 3); } });
+  syncChatFilterSeg();
 
   requestAnimationFrame(positionThemePill);
   window.addEventListener('resize', positionThemePill);
@@ -6503,18 +6560,34 @@ button{-webkit-focus-ring-color:transparent}
     if(e.target.closest('.panel') || e.target.closest('#emojiBtn') || e.target.closest('#plusBtn')) return;
     closePanels();
   });
+  function hideBootMask(){
+    const el = $('#bootMask');
+    if(el) el.classList.add('off');
+  }
+
   idbLoad(function(){
     // 等 IndexedDB 的大容量数据恢复完成后再补发，避免刚插入的离线消息被旧数据覆盖
     offlineCatchUpReady = true;
+    storageReady = true;
+    hideBootMask();
+    save();                     // 写入 IndexedDB；成功后清理 localStorage 旧快照
+    syncChatFilterSeg();
     runOfflineCatchUp();
   });
+
   // 兜底：IndexedDB 在某些隐私模式下可能长时间不回调
   setTimeout(function(){
     if(!offlineCatchUpReady){
       offlineCatchUpReady = true;
+      storageReady = true;
+      hideBootMask();
+      save();
       runOfflineCatchUp();
     }
   }, 5000);
+
+  // 再兜底一层：无论 IDB 是否卡住，遮罩最多显示 4 秒
+  setTimeout(hideBootMask, 4000);
   let voicePlayer = null;
   function playVoice(src){
     if(!src){ toast('语音数据缺失'); return; }
