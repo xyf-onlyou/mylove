@@ -533,9 +533,9 @@ button{-webkit-focus-ring-color:transparent}
 #sp-playlist{z-index:37}
 #sp-doc{z-index:39}
 .sub-head{
-  position:relative;
+  position:relative;z-index:5;
   flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;
-  padding:10px 16px 10px;gap:10px;
+  padding:10px 16px 10px;gap:10px;min-height:58px;
 }
 .sub-head .t{
   position:absolute;left:50%;transform:translateX(-50%);
@@ -545,12 +545,13 @@ button{-webkit-focus-ring-color:transparent}
 .sub-body{flex:1;overflow-y:auto;overflow-x:hidden;padding:2px 18px 110px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .sub-body::-webkit-scrollbar{display:none}
 .sub-back{
+  position:relative;z-index:6;
   width:38px;height:38px;border-radius:999px;border:1px solid var(--line);background:var(--surface);
   display:grid;place-items:center;color:var(--ink);transition:transform .24s var(--ease);
 }
 .sub-back:active{transform:scale(.9)}
 .sub-back .ic{width:19px;height:19px}
-.sub-act{width:38px;height:38px;border-radius:999px;background:var(--ink);color:var(--bg);display:grid;place-items:center;transition:transform .24s var(--ease)}
+.sub-act{position:relative;z-index:6;width:38px;height:38px;border-radius:999px;background:var(--ink);color:var(--bg);display:grid;place-items:center;transition:transform .24s var(--ease)}
 .sub-act:active{transform:scale(.9)}
 .sub-act .ic{width:19px;height:19px;stroke-width:1.9}
 .sub-acts{display:flex;align-items:center;gap:8px}
@@ -645,6 +646,17 @@ button{-webkit-focus-ring-color:transparent}
 .pick-thumb .x .ic{width:11px;height:11px;stroke-width:2.4}
 
 /* ---------- 一起听 ---------- */
+/* 播放页整体撑满屏幕：顶部头像 / 中间唱片 / 底部进度与控制 */
+#sp-music .sub-body.mt-page{
+  display:flex;flex-direction:column;justify-content:space-between;
+  padding:4px 24px 24px;overflow:hidden;min-height:0;
+}
+.mt-top{flex:0 0 auto;display:flex;justify-content:center}
+.mt-mid{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0;padding:10px 0}
+.mt-bottom{flex:0 0 auto;padding-bottom:4px}
+.mt-page .mt-prog{margin:0 2px 12px}
+.mt-page .mt-ctrl{margin:0}
+.mt-page .mt-song{margin:14px 0 0}
 .mt-head{display:flex;flex-direction:column;align-items:center;padding:4px 0 18px}
 .mt-pair{display:flex;align-items:center;gap:0;margin-bottom:16px}
 .mt-pair .avx{
@@ -667,9 +679,9 @@ button{-webkit-focus-ring-color:transparent}
 .mt-state b{color:var(--ink);font-weight:600}
 
 .mt-disc{
-  width:230px;height:230px;border-radius:999px;margin:6px auto 22px;position:relative;
+  width:min(72vw,300px,42vh);height:min(72vw,300px,42vh);border-radius:999px;margin:0;position:relative;
   border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;
-  overflow:hidden;
+  overflow:hidden;flex:0 0 auto;
 }
 .mt-disc.spin{animation:spin 18s linear infinite}
 .mt-disc.spin.paused{animation-play-state:paused}
@@ -853,8 +865,51 @@ button{-webkit-focus-ring-color:transparent}
 .doc-view-title{font-size:20px;font-weight:700;letter-spacing:-.01em;line-height:1.35;margin:2px 0 6px}
 .doc-view-meta{font-size:11px;color:var(--ink-3);margin-bottom:14px}
 .doc-body{font-size:15px;line-height:1.8;color:var(--ink);white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere;margin-bottom:14px}
-#docBody textarea{width:100%;min-height:56vh;background:transparent;border:0;border-radius:0;padding:0;font-size:15px;line-height:1.8;color:var(--ink);outline:none;resize:none;box-sizing:border-box;word-break:break-word}
-#docTitleInput{width:100%;height:auto;background:transparent;border:0;border-radius:0;padding:0;font-size:22px;font-weight:700;color:var(--ink);outline:none;margin-bottom:16px}
+/* 编辑态：去掉任何输入框边框 / 底色，排版对齐阅读态 */
+#sp-doc .sub-head{min-height:58px;align-items:center;flex-wrap:nowrap}
+#sp-doc .sub-acts{flex:0 0 auto;align-items:center;gap:8px}
+#sp-doc .sub-body{background:transparent;border:0;box-shadow:none}
+#docBody{background:transparent;border:0;box-shadow:none}
+#docBody textarea{
+  display:block;width:100%;min-height:56vh;margin:0 0 14px;padding:0;
+  background:transparent;border:0;border-radius:0;outline:none;resize:none;
+  font-size:15px;line-height:1.8;color:var(--ink);
+  box-sizing:border-box;word-break:break-word;overflow-wrap:anywhere;
+}
+#docTitleInput{
+  display:block;width:100%;height:auto;margin:2px 0 14px;padding:0;
+  background:transparent;border:0;border-radius:0;outline:none;
+  font-size:20px;line-height:1.35;font-weight:700;color:var(--ink);
+}
+
+/* ---------- 聊天里的文档邀请卡片 ---------- */
+.msg .bubble.doc-share{
+  display:block;width:min(280px,80vw);max-width:100%;
+  padding:13px 14px;border-radius:18px;border:1px solid var(--line);
+  background:var(--surface);color:var(--ink);
+  white-space:normal;cursor:pointer;
+  box-shadow:0 4px 16px rgba(0,0,0,.06);
+}
+/* 聊天背景图模式下也保持卡片浅色，不被 .has-bg 的深色气泡覆盖 */
+.chat-detail.has-bg .msg .bubble.doc-share{background:var(--surface);color:var(--ink)}
+.doc-share-top{display:flex;align-items:center;gap:10px}
+.doc-share-ico{
+  width:40px;height:40px;border-radius:12px;flex:0 0 auto;
+  display:grid;place-items:center;background:var(--ink);color:var(--bg);
+}
+.doc-share-ico .ic{width:20px;height:20px}
+.doc-share-main{flex:1;min-width:0}
+.doc-share-title{font-size:14px;font-weight:650;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.doc-share-sub{font-size:11px;color:var(--ink-3);margin-top:3px}
+.doc-share-excerpt{
+  font-size:12px;line-height:1.5;color:var(--ink-2);margin-top:9px;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+}
+.doc-share-action{
+  margin-top:11px;padding-top:9px;border-top:1px solid var(--line);
+  display:flex;align-items:center;justify-content:space-between;
+  font-size:12px;font-weight:600;color:var(--ink);
+}
 .doc-comment{border-left:2.4px solid var(--ink);padding:8px 12px;margin-bottom:8px;background:var(--surface);border-radius:0 12px 12px 0}
 .doc-comment .dc-who{font-size:11px;color:var(--ink-3);margin-bottom:3px}.doc-comment .dc-text{font-size:13px;line-height:1.55;color:var(--ink);word-break:break-word;overflow-wrap:anywhere}
 
@@ -1043,12 +1098,15 @@ button{-webkit-focus-ring-color:transparent}
 .ctxmenu .ic{width:18px;height:18px}
 .bubble.stickered{position:relative}
 .msg .stk{
-  position:absolute;top:-9px;font-size:18px;line-height:1;z-index:2;
+  position:absolute;top:-10px;font-size:18px;line-height:1;z-index:5;
   filter:drop-shadow(0 1px 2px rgba(0,0,0,.18));pointer-events:none;
 }
-.msg .stk img{display:block;width:24px;height:24px;object-fit:contain}.msg.out .stk{left:-8px}
-.msg.in .stk{right:-8px}
+.msg .stk img{display:block;width:24px;height:24px;object-fit:contain}
+.msg.out .stk{right:-10px;left:auto}
+.msg.in .stk{left:-10px;right:auto}
 .msg .msgwrap{position:relative;display:flex;flex-direction:column;align-items:flex-start;width:fit-content;max-width:82%;min-width:0;box-sizing:border-box}
+/* 贴纸相对“气泡本体”定位，引用框在它外面，避免贴纸跑到引用框上 */
+.msg .bubble-wrap{position:relative;width:fit-content;max-width:100%;min-width:0}
 /* 用户自己的消息：引用框、气泡、已读标记都要和整体一起靠右，
    否则较长的引用框会把 msgwrap 撑宽，短气泡就留在左边。 */
 .msg.out .bubble,
@@ -1565,38 +1623,44 @@ button{-webkit-focus-ring-color:transparent}
     <!-- ========== 一起听：播放界面 ========== -->
     <div class="subpage" id="sp-music">
       <header class="sub-head">
-        <button class="sub-back" data-close="music"><svg class="ic"><use href="#i-back" /></svg></button>
+        <button class="sub-back" id="musicBackBtn" data-close="music"><svg class="ic"><use href="#i-back" /></svg></button>
         <span class="t">一起听</span>
         <button class="sub-act" id="musicInviteBtn"><svg class="ic"><use href="#i-group" /></svg></button>
       </header>
-      <div class="sub-body">
-        <div class="mt-head">
-          <div class="mt-pair" id="mtPair"></div>
-          <div class="mt-state" id="mtState">还没有一起听的人</div>
+      <div class="sub-body mt-page" id="musicBody">
+        <div class="mt-top">
+          <div class="mt-head">
+            <div class="mt-pair" id="mtPair"></div>
+            <div class="mt-state" id="mtState">还没有一起听的人</div>
+          </div>
         </div>
 
-        <div class="mt-disc" id="mtDisc">
-          <span class="groove"></span><span class="groove g2"></span><span class="groove g3"></span>
-          <span class="lbl">now playing</span>
-          <span class="center" id="mtCenter">♪</span>
+        <div class="mt-mid">
+          <div class="mt-disc" id="mtDisc">
+            <span class="groove"></span><span class="groove g2"></span><span class="groove g3"></span>
+            <span class="lbl">now playing</span>
+            <span class="center" id="mtCenter">♪</span>
+          </div>
+
+          <div class="mt-song">
+            <div class="st" id="mtTitle">还没有歌曲</div>
+            <div class="sa" id="mtArtist">点右上角邀请，或去歌单导入 mp3</div>
+          </div>
         </div>
 
-        <div class="mt-song">
-          <div class="st" id="mtTitle">还没有歌曲</div>
-          <div class="sa" id="mtArtist">点右上角邀请，或去歌单导入 mp3</div>
-        </div>
+        <div class="mt-bottom">
+          <div class="mt-prog">
+            <span id="mtCur">0:00</span>
+            <div class="mt-track"><i id="mtBar"></i></div>
+            <span id="mtDur">0:00</span>
+          </div>
 
-        <div class="mt-prog">
-          <span id="mtCur">0:00</span>
-          <div class="mt-track"><i id="mtBar"></i></div>
-          <span id="mtDur">0:00</span>
-        </div>
-
-        <div class="mt-ctrl">
-          <button class="mt-mode" id="mtMode">顺序播放</button>
-          <button class="mt-c" id="mtPrev"><svg class="ic"><use href="#i-prev" /></svg></button>
-          <button class="mt-c play" id="mtPlay"><svg class="ic"><use href="#i-play" /></svg></button><button class="mt-c" id="mtNext"><svg class="ic"><use href="#i-next" /></svg></button>
-          <button class="mt-c" id="mtListBtn"><svg class="ic"><use href="#i-menu" /></svg></button>
+          <div class="mt-ctrl">
+            <button class="mt-mode" id="mtMode">顺序播放</button>
+            <button class="mt-c" id="mtPrev"><svg class="ic"><use href="#i-prev" /></svg></button>
+            <button class="mt-c play" id="mtPlay"><svg class="ic"><use href="#i-play" /></svg></button><button class="mt-c" id="mtNext"><svg class="ic"><use href="#i-next" /></svg></button>
+            <button class="mt-c" id="mtListBtn"><svg class="ic"><use href="#i-menu" /></svg></button>
+          </div>
         </div>
       </div>
     </div>
@@ -2272,6 +2336,21 @@ button{-webkit-focus-ring-color:transparent}
         '<div class="rp-foot">'+foot+'</div>'+
       '</div>';
     }
+    if(m.t === 'document_share'){
+      const title = m.title || '无标题';
+      const excerpt = m.excerpt || '点击查看文档全文';
+      return '<div class="bubble doc-share" data-doc-share="'+esc(m.docId)+'" role="button" tabindex="0">'+
+        '<div class="doc-share-top">'+
+          '<span class="doc-share-ico"><svg class="ic"><use href="#i-card"/></svg></span>'+
+          '<div class="doc-share-main">'+
+            '<div class="doc-share-title">'+esc(title)+'</div>'+
+            '<div class="doc-share-sub">文档邀请 · 点击阅读</div>'+
+          '</div>'+
+        '</div>'+
+        '<div class="doc-share-excerpt">'+esc(excerpt)+'</div>'+
+        '<div class="doc-share-action"><span>点击阅读</span><span aria-hidden="true">→</span></div>'+
+      '</div>';
+    }
     if(m.t === 'doodle'){
       return '<div class="bubble media-bubble" style="padding:4px;background:var(--surface)"><img src="'+m.src+'" alt="涂鸦" style="display:block;width:auto;height:auto;max-width:90px;max-height:min(28vh,260px);object-fit:contain;border-radius:11px"></div>';
     }
@@ -2316,9 +2395,10 @@ button{-webkit-focus-ring-color:transparent}
     const offlineTag = m.offline ? '<div class="offline-tag">离线消息 · '+esc(offlineStamp(m.ts))+'</div>' : '';
     return '<div class="msg '+dir+(m.offline?' offline':'')+cls+'" data-mid="'+(m.id||'')+'">'+
       stampHTML(m, st.stampPos) +
-      '<div class="msgwrap">'+ sticker + who + offlineTag +
+      '<div class="msgwrap">'+ who + offlineTag +
         (st.stampPos === 'top' ? '<div class="readmark" style="justify-content:flex-start;opacity:.7">'+pad2(new Date(m.ts||Date.now()).getHours())+':'+pad2(new Date(m.ts||Date.now()).getMinutes())+'</div>' : '')+
-        quote + bodyHTML(m) +
+        quote +
+        '<div class="bubble-wrap">'+ sticker + bodyHTML(m) +'</div>' +
         (st.stampPos === 'bottom' ? '<div class="readmark" style="justify-content:flex-'+(dir==='out'?'end':'start')+';opacity:.7">'+pad2(new Date(m.ts||Date.now()).getHours())+':'+pad2(new Date(m.ts||Date.now()).getMinutes())+'</div>' : '')+
         readMarkHTML(m) +
       '</div></div>';
@@ -2406,7 +2486,8 @@ button{-webkit-focus-ring-color:transparent}
   function msgPreview(m){
     if(!m) return '';
     if(m.t === 'image') return m.isSticker ? '[表情]' : '[图片]';
-    const map = {video:'[视频]',voice:'[语音]',doodle:'[涂鸦]',redpacket:'[红包]',divi:'[占卜]',call:'[通话]',listenInvite:'[一起听]'};
+    if(m.t === 'document_share') return '[文档] ' + (m.title || '');
+    const map = {video:'[视频]',voice:'[语音]',doodle:'[涂鸦]',redpacket:'[红包]',divi:'[占卜]',call:'[通话]',listenInvite:'[一起听]',document_share:'[文档]'};
     return m.text || map[m.t] || '';
   }
   function chatTimeLabel(ts){
@@ -3336,6 +3417,9 @@ button{-webkit-focus-ring-color:transparent}
   ======================================================== */
   function openSub(name){
     const el = $('#sp-' + name); if(!el) return;
+    // 音乐播放页与歌单页是同级页面，必须互斥，避免关闭一个后露出另一个
+    if(name==='music') closeSub('playlist');
+    if(name==='playlist') closeSub('music');
     el.classList.add('on');
     syncGlobalTopBar();             // 子页面打开：隐藏全局顶栏
     if(name==='moment'){ renderMoment(); S.momentReadTs = Date.now(); save(); renderUnread(); }
@@ -3350,6 +3434,10 @@ button{-webkit-focus-ring-color:transparent}
   function closeSub(name){
     const el = $('#sp-' + name); if(!el) return;
     el.classList.remove('on');
+    // 关闭播放页时顺便清掉歌单页，返回键才会真正回到上一级
+    if(name==='music'){
+      const pl = $('#sp-playlist'); if(pl) pl.classList.remove('on');
+    }
     syncGlobalTopBar();             // 子页面关闭：没有聊天/子页面时恢复全局顶栏
   }
   $$('[data-close]').forEach(b => b.onclick = () => closeSub(b.dataset.close));
@@ -3473,7 +3561,7 @@ button{-webkit-focus-ring-color:transparent}
     $('#docTitleHeader').textContent = currentDoc ? (title || '无标题') : '新建文档';
     $('#docEditBtn').style.display = isEdit ? 'none' : '';
     $('#docSaveBtn').style.display = isEdit ? '' : 'none';
-    $('#docForwardBtn').style.display = currentDoc ? '' : 'none';
+    $('#docForwardBtn').style.display = '';
 
     let html = '';
     if(isEdit){
@@ -3507,7 +3595,27 @@ button{-webkit-focus-ring-color:transparent}
   }
   $('#docEditBtn').onclick = function(){ currentDocMode = 'edit'; renderDocEditor(); };
   $('#docSaveBtn').onclick = saveDoc;
-  $('#docForwardBtn').onclick = function(){ if(currentDoc) shareDocSheet(currentDoc); };
+  $('#docForwardBtn').onclick = function(){
+    // 编辑状态直接点发送：先把当前输入落盘，再转发
+    if(currentDocMode === 'edit'){
+      const titleEl = $('#docTitleInput'), bodyEl = $('#docBodyInput');
+      const title = titleEl ? (titleEl.value||'').trim() : '';
+      const text = bodyEl ? (bodyEl.value||'').trim() : '';
+      if(!title && !text){ toast('写点内容吧'); return; }
+      if(currentDoc){
+        currentDoc.title = title;
+        currentDoc.body = text;
+      } else {
+        currentDoc = {id:uid(), title:title, body:text, ts:Date.now(), timeLabel:nowLabel(), comments:[], unread:0};
+        S.docs.push(currentDoc);
+      }
+      save();
+      currentDocMode = 'view';
+      renderDocEditor();
+      renderDocs();
+    }
+    if(currentDoc) shareDocSheet(currentDoc);
+  };
 
   function shareDocSheet(doc){
     const targets = S.chats.filter(function(c){ return c.type==='role'; });
@@ -3532,11 +3640,33 @@ button{-webkit-focus-ring-color:transparent}
     $('#docShareCancel').onclick = closeSheet;
     $('#docShareGo').onclick = function(){
       if(!sel.length){ toast('先选择角色'); return; }
+      const firstId = sel[0];
       sel.forEach(function(id){
         const c = S.chats.find(function(x){ return x.id===id; }); if(!c) return;
+
+        // 在聊天里插入一条文档邀请卡片消息
+        addMsgTo(c, {
+          t: 'document_share',
+          dir: 'out',
+          sender: 'me',
+          docId: doc.id,
+          title: doc.title || '无标题',
+          excerpt: (doc.body || '').slice(0, 90),
+          ts: Date.now(),
+          read: null
+        });
+        if(activeChatId !== c.id) c.unread = (c.unread || 0) + 1;
         maybeCommentOnDoc(doc, c);
       });
-      closeSheet(); toast('已转发给 '+sel.length+' 位角色');
+      save(); renderChats(); renderUnread();
+      closeSheet();
+      closeSub('doc');
+      closeSub('docs');
+
+      // 退出文档，返回第一个接收角色的聊天
+      const first = S.chats.find(function(x){ return x.id===firstId; });
+      if(first) openChat(first.id);
+      toast('已发送给 '+sel.length+' 位角色');
     };
     $('#docDeleteFromShare').onclick = function(){
       S.docs = (S.docs||[]).filter(function(x){ return x.id!==doc.id; });
@@ -4095,7 +4225,14 @@ button{-webkit-focus-ring-color:transparent}
     $('#mtMode').textContent = MODES.find(m=>m.key===S.playMode).label;
     toast(MODES.find(m=>m.key===S.playMode).label);
   };
-  $('#mtListBtn').onclick = function(){ openSub('playlist'); };
+  $('#mtListBtn').onclick = function(e){
+    e.preventDefault(); e.stopPropagation();
+    openSub('playlist');
+  };
+  $('#musicBackBtn').onclick = function(e){
+    e.preventDefault(); e.stopPropagation();
+    closeSub('music');
+  };
 
   $('#musicUpload').onclick = async function(){
     const files = await pickFiles('audio/*,.mp3', true);
@@ -5294,7 +5431,7 @@ button{-webkit-focus-ring-color:transparent}
     if(!m) return '';
     if(m.text!=null && String(m.text).trim()) return String(m.text);
     if(m.content!=null && String(m.content).trim()) return String(m.content);
-    return ({image:'[图片]',video:'[视频]',voice:'[语音]',doodle:'[涂鸦]',redpacket:'[红包]',divi:'[占卜]',call:'[通话]'})[m.t]||'';
+    return ({image:'[图片]',video:'[视频]',voice:'[语音]',doodle:'[涂鸦]',redpacket:'[红包]',divi:'[占卜]',call:'[通话]',document_share:'[文档]'})[m.t]||'';
   }
   // 记忆中只保存真正的文字，图片/[红包] 等占位符不入库
   function memoryTextOf(m){
@@ -6600,6 +6737,15 @@ button{-webkit-focus-ring-color:transparent}
   $('#msgScroll').addEventListener('click', function(e){
     const vb = e.target.closest('[data-voice]');
     if(vb){ e.stopPropagation(); playVoice(vb.dataset.voice); }
+  });
+  /* 文档邀请卡片：点击进入阅读模式 */
+  $('#msgScroll').addEventListener('click', function(e){
+    const card = e.target.closest('[data-doc-share]');
+    if(!card) return;
+    e.preventDefault(); e.stopPropagation();
+    const doc = (S.docs||[]).find(function(d){ return String(d.id) === String(card.dataset.docShare); });
+    if(!doc){ toast('文档不存在或已删除'); return; }
+    openDocEditor(doc);
   });
   /* ---------- 活跃时间心跳 / 离线补发触发 ---------- */
   markActive(true);
