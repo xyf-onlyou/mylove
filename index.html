@@ -264,8 +264,7 @@ input,textarea{font-family:inherit}
 #chatDetail.glass-bub .msg.out .bubble{
   background:var(--bub-mine-glass,rgba(17,17,17,.62));color:var(--bub-mine-ink,#fff);border-color:rgba(255,255,255,.16);
 }
-/* 聊天内图片 / 表情包：恢复双倍尺寸（95px→190px，28vh/260px→56vh/520px），
-   object-fit:contain 保证任何比例都不拉伸。 */
+/* 聊天内图片 / 视频：用户发送的普通图片、视频为双倍尺寸 */
 .bubble.media-bubble{padding:4px;background:var(--surface);max-width:100%;overflow:hidden}
 .bubble.media-bubble img,.bubble.media-bubble video{
   display:block;width:auto;height:auto;
@@ -274,6 +273,11 @@ input,textarea{font-family:inherit}
   object-fit:contain;
   margin:0 auto;
   border-radius:11px;
+}
+/* 表情包消息保持原尺寸：95px，不参与双倍放大 */
+.bubble.media-bubble.sticker-bubble img{
+  max-width:min(95px,50vw);
+  max-height:min(28vh,260px);
 }
 .msg .msgwrap{max-width:min(82%, 420px)}
 
@@ -2373,8 +2377,11 @@ button{-webkit-focus-ring-color:transparent}
     if(m.t === 'doodle'){
       return '<div class="bubble media-bubble" style="padding:4px;background:var(--surface)"><img src="'+m.src+'" alt="涂鸦" style="display:block;width:auto;height:auto;max-width:180px;max-height:min(56vh,520px);object-fit:contain;border-radius:11px"></div>';
     }
+    if(m.t === 'image' && m.isSticker){
+      return '<div class="bubble media-bubble sticker-bubble" style="padding:4px;background:var(--surface)"><img src="'+m.src+'" alt="表情包" style="display:block;width:auto;height:auto;max-width:95px;max-height:min(28vh,260px);object-fit:contain;border-radius:11px"></div>';
+    }
     if(m.t === 'image'){
-      return '<div class="bubble media-bubble" style="padding:4px;background:var(--surface)"><img src="'+m.src+'" alt="'+(m.isSticker?'表情包':'图片')+'" style="display:block;width:auto;height:auto;max-width:190px;max-height:min(56vh,520px);object-fit:contain;border-radius:11px"></div>';
+      return '<div class="bubble media-bubble" style="padding:4px;background:var(--surface)"><img src="'+m.src+'" alt="图片" style="display:block;width:auto;height:auto;max-width:190px;max-height:min(56vh,520px);object-fit:contain;border-radius:11px"></div>';
     }
     if(m.t === 'video'){
       return '<div class="bubble media-bubble" style="padding:4px;background:var(--surface)"><video src="'+m.src+'" controls playsinline style="display:block;width:auto;height:auto;max-width:190px;max-height:min(56vh,520px);object-fit:contain;border-radius:11px"></video></div>';
