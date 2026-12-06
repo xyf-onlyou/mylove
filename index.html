@@ -251,26 +251,26 @@ input,textarea{font-family:inherit}
   display:block;width:fit-content;max-width:100%;min-width:0;box-sizing:border-box;
   padding:10px 15px;border-radius:19px;
   font-size:var(--bub-size,15px);line-height:1.55;font-weight:400;
-  background:var(--bub-peer,var(--in));color:var(--ink);
+  background:var(--bub-peer,var(--in));color:var(--bub-peer-ink,var(--ink));
   white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;
   letter-spacing:0;text-align:left;
 }
-.msg.out .bubble{background:var(--bub-mine,var(--boost));color:var(--boost-ink)}
+.msg.out .bubble{background:var(--bub-mine,var(--boost));color:var(--bub-mine-ink,var(--boost-ink))}
 #chatDetail.glass-bub .bubble{
-  background:var(--glass)!important;color:var(--ink)!important;
+  background:var(--bub-peer-glass,var(--glass));color:var(--bub-peer-ink,var(--ink));
   backdrop-filter:blur(16px) saturate(1.6);-webkit-backdrop-filter:blur(16px) saturate(1.6);
   border:1px solid var(--glass-b);
 }
 #chatDetail.glass-bub .msg.out .bubble{
-  background:rgba(17,17,17,.62)!important;color:#fff!important;border-color:rgba(255,255,255,.16);
+  background:var(--bub-mine-glass,rgba(17,17,17,.62));color:var(--bub-mine-ink,#fff);border-color:rgba(255,255,255,.16);
 }
-/* 聊天内图片 / 表情包：尺寸减半（190px→95px，56vh/520px→28vh/260px），
+/* 聊天内图片 / 表情包：恢复双倍尺寸（95px→190px，28vh/260px→56vh/520px），
    object-fit:contain 保证任何比例都不拉伸。 */
 .bubble.media-bubble{padding:4px;background:var(--surface);max-width:100%;overflow:hidden}
 .bubble.media-bubble img,.bubble.media-bubble video{
   display:block;width:auto;height:auto;
-  max-width:min(95px,50vw);
-  max-height:min(28vh,260px);
+  max-width:min(190px,90vw);
+  max-height:min(56vh,520px);
   object-fit:contain;
   margin:0 auto;
   border-radius:11px;
@@ -970,12 +970,12 @@ button{-webkit-focus-ring-color:transparent}
 .chat-bg.on{opacity:1}
 .chat-detail.has-bg .chat-head{position:relative;z-index:2}
 .chat-detail.has-bg .msg-scroll .bubble{
-  background:rgba(255,255,255,.62);color:#0a0a0a;
+  background:var(--bub-peer-glass,rgba(255,255,255,.62));color:var(--bub-peer-ink,#0a0a0a);
   backdrop-filter:blur(14px) saturate(1.5);-webkit-backdrop-filter:blur(14px) saturate(1.5);
 }
-.chat-detail.has-bg .msg.out .bubble{background:rgba(10,10,10,.82);color:#fff}
+.chat-detail.has-bg .msg.out .bubble{background:var(--bub-mine-glass,rgba(10,10,10,.82));color:var(--bub-mine-ink,#fff)}
 .chat-detail.has-bg .day,.chat-detail.has-bg .sys{color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.5)}
-:root[data-theme="dark"] .chat-detail.has-bg .msg-scroll .bubble{background:rgba(20,20,20,.66);color:#f6f6f6}
+:root[data-theme="dark"] .chat-detail.has-bg .msg-scroll .bubble{background:var(--bub-peer-glass,rgba(20,20,20,.66));color:var(--bub-peer-ink,#f6f6f6)}
 .msg.flash .bubble,.sys.flash{box-shadow:0 0 0 1.4px var(--ink);border-radius:19px}
 
 /* ---------- 通话 ---------- */
@@ -2371,13 +2371,13 @@ button{-webkit-focus-ring-color:transparent}
       '</div>';
     }
     if(m.t === 'doodle'){
-      return '<div class="bubble media-bubble" style="padding:4px;background:var(--surface)"><img src="'+m.src+'" alt="涂鸦" style="display:block;width:auto;height:auto;max-width:90px;max-height:min(28vh,260px);object-fit:contain;border-radius:11px"></div>';
+      return '<div class="bubble media-bubble" style="padding:4px;background:var(--surface)"><img src="'+m.src+'" alt="涂鸦" style="display:block;width:auto;height:auto;max-width:180px;max-height:min(56vh,520px);object-fit:contain;border-radius:11px"></div>';
     }
     if(m.t === 'image'){
-      return '<div class="bubble media-bubble" style="padding:4px;background:var(--surface)"><img src="'+m.src+'" alt="'+(m.isSticker?'表情包':'图片')+'" style="display:block;width:auto;height:auto;max-width:95px;max-height:min(28vh,260px);object-fit:contain;border-radius:11px"></div>';
+      return '<div class="bubble media-bubble" style="padding:4px;background:var(--surface)"><img src="'+m.src+'" alt="'+(m.isSticker?'表情包':'图片')+'" style="display:block;width:auto;height:auto;max-width:190px;max-height:min(56vh,520px);object-fit:contain;border-radius:11px"></div>';
     }
     if(m.t === 'video'){
-      return '<div class="bubble media-bubble" style="padding:4px;background:var(--surface)"><video src="'+m.src+'" controls playsinline style="display:block;width:auto;height:auto;max-width:95px;max-height:min(28vh,260px);object-fit:contain;border-radius:11px"></video></div>';
+      return '<div class="bubble media-bubble" style="padding:4px;background:var(--surface)"><video src="'+m.src+'" controls playsinline style="display:block;width:auto;height:auto;max-width:190px;max-height:min(56vh,520px);object-fit:contain;border-radius:11px"></video></div>';
     }
     if(m.t === 'voice'){
       const durTxt = m.dur ? (m.dur + '″') : '';
@@ -2583,10 +2583,12 @@ button{-webkit-focus-ring-color:transparent}
     c.time = chatTimeLabel(msg.ts);
     save(); renderChats();
     if(activeChatId===c.id) appendMsg(msg);
-    maybeStickerUserMessage(c, msg);
   }
 
-  /* 角色给用户消息贴贴纸：从「和用户一致的」emoji 贴纸里选一个，8 秒内贴上 */
+  /* 角色给用户消息贴贴纸：独立倒计时 10 秒，贴完再开始文字回复 */
+  const stickerTimers = Object.create(null); // chatId -> 贴纸思考倒计时
+  const STICKER_THINK_MS = 10000;
+
   function userStickerPool(){
     const pool = [];
     (Array.isArray(EMOJI) ? EMOJI : []).forEach(function(e){ pool.push({kind:'emoji', value:String(e)}); });
@@ -2598,23 +2600,49 @@ button{-webkit-focus-ring-color:transparent}
     });
     return pool;
   }
-  function maybeStickerUserMessage(c, msg){
-    if(!c || c.type !== 'role' || !msg || msg.sticker) return;
+  function clearStickerTimer(id){
+    if(stickerTimers[id]){ clearTimeout(stickerTimers[id]); delete stickerTimers[id]; }
+  }
+  function maybeStickerThenReply(c, msg){
+    if(!c) return;
+    clearStickerTimer(c.id);
+
+    // 群聊或没有可贴消息：直接进入文字回复
+    if(c.type !== 'role' || !msg || msg.sticker){
+      triggerReplyFor(c);
+      return;
+    }
+
     const st = c.settings || defRole();
     const prob = Math.max(0, Math.min(100, Number(st.stickerProb === '' || st.stickerProb == null ? 25 : st.stickerProb)));
-    if(Math.random()*100 >= prob) return;
     const pool = userStickerPool();
-    if(!pool.length) return;
-    const chosen = pick(pool);const delay = 8000; // 角色拥有 8 秒时间做选择
-    setTimeout(function(){
+
+    if(Math.random()*100 >= prob || !pool.length){
+      triggerReplyFor(c);
+      return;
+    }
+
+    const chosen = pick(pool);
+
+    // 开始贴纸倒计时前，先取消上一轮尚未完成的文字回复，避免旧回复抢在贴纸前面
+    clearRT(c.id);
+
+    // 10 秒独立倒计时：期间不启动文字回复
+    stickerTimers[c.id] = setTimeout(function(){
+      delete stickerTimers[c.id];
       if(!S.chats.some(x => x.id === c.id)) return;
+
       const m = (c.msgs||[]).find(x => x.id === msg.id);
-      if(!m || m.sticker) return;
-      if(chosen.kind === 'img') m.sticker = {kind:'img', src:chosen.src};
-      else m.sticker = chosen.value;
-      save(); renderChats();
-      if(activeChatId === c.id) renderMessages(false);
-    }, delay);
+      if(m && !m.sticker){
+        if(chosen.kind === 'img') m.sticker = {kind:'img', src:chosen.src};
+        else m.sticker = chosen.value;
+        save(); renderChats();
+        if(activeChatId === c.id) renderMessages(false);
+      }
+
+      // 贴纸已经贴上，紧接着开始角色文字回复
+      triggerReplyFor(c);
+    }, STICKER_THINK_MS);
   }
 
   /* 输入栏 */
@@ -2645,6 +2673,7 @@ button{-webkit-focus-ring-color:transparent}
     r.token++;
     r.timers.forEach(clearTimeout); r.timers = [];
     clearTimeout(r.readTimer); clearTimeout(r.holdTimer);
+    if(stickerTimers[id]){ clearTimeout(stickerTimers[id]); delete stickerTimers[id]; }
     r.pending = false; r.sent = 0; r.target = 0; r.nextContent = null;
     removeTyping(id);
   }
@@ -2873,7 +2902,7 @@ button{-webkit-focus-ring-color:transparent}
     pendingQuote = null; renderQuotePreview();
     pushMsg(out);
     maybePickupMemory(c, text);
-    triggerReplyFor(c);
+    maybeStickerThenReply(c, out);
   }
 
   function kickReplyEngine(c){
@@ -3084,8 +3113,9 @@ button{-webkit-focus-ring-color:transparent}
     reader.onload = function(){
       const src = String(reader.result);
       closeVoiceOverlay();
-      pushMsg({t:'voice', dir:'out', src:src, dur:dur, ts:Date.now()});
-      triggerReplyFor(c);
+      const out = {t:'voice', dir:'out', src:src, dur:dur, ts:Date.now()};
+      pushMsg(out);
+      maybeStickerThenReply(c, out);
     };
     reader.onerror = function(){ toast('语音读取失败'); };
     reader.readAsDataURL(voiceBlob);
@@ -3095,7 +3125,7 @@ button{-webkit-focus-ring-color:transparent}
   $('#voiceSend').onclick = sendVoice;
   $('#voiceCancel').onclick = closeVoiceOverlay;
 
-  const EMOJI = ['🙂','😀','🥲','😴','😍','🤍','😭','😂','🥺','😶','🙃','☕️','🌙','✨','🎧','📮','🫧','🍚','🌿','💭','🕯','🪞'];
+  const EMOJI = ['🙂','😀','🥲','😴','😍','🤍','😭','😂','🥺','😶','🙃','☕️','🌙','✨','🎧','📮','🫧','🍚','🌿','💭','🕯','🪞','😡','☺️','😚','😝','🥰','👍🏻','👌🏻','🤲','💋'];
   let emoTab = 'base';
 
   function renderEmojiPanel(){
@@ -3141,9 +3171,11 @@ button{-webkit-focus-ring-color:transparent}
         const pool = emoTab==='role' ? roleStickers : mine;
         const x = pool[+b.dataset.stk]; if(!x) return;
         const c = currentChat(); if(!c) return;
-        if(x.kind === 'img') pushMsg({t:'image', dir:'out', src:x.src, isSticker:true, ts:Date.now()});
-        else pushMsg({t:'out', text:x.text, ts:Date.now()});
-        triggerReplyFor(c);
+        const out = x.kind === 'img'
+          ? {t:'image', dir:'out', src:x.src, isSticker:true, ts:Date.now()}
+          : {t:'out', text:x.text, ts:Date.now()};
+        pushMsg(out);
+        maybeStickerThenReply(c, out);
       };
     });
     const q = $('#stkAddQuick');if(q) q.onclick = function(){ addStickerTo(emoTab==='role'?'role':'mine'); };
@@ -3779,7 +3811,7 @@ button{-webkit-focus-ring-color:transparent}
   /* ========================================================
      朋友圈
   ======================================================== */
-  const EMOJI_SET = ['🙂','😀','🥲','😴','😍','🤍','😭','😂','🥺','😶','🙃','☕️','🌙','✨','🎧','📮','🫧','🍚','🌿','💭','🕯','🪞'];
+  const EMOJI_SET = ['🙂','😀','🥲','😴','😍','🤍','😭','😂','🥺','😶','🙃','☕️','🌙','✨','🎧','📮','🫧','🍚','🌿','💭','🕯','🪞','😡','☺️','😚','😝','🥰','👍🏻','👌🏻','🤲','💋'];
 
   function renderMoment(){
     const ava = $('#moAva'), sg = $('#moSign');ava.innerHTML = S.me.avatar ? '<img src="'+esc(S.me.avatar)+'" alt="">' : esc(first(S.me.name || '我'));
@@ -5338,7 +5370,7 @@ button{-webkit-focus-ring-color:transparent}
   };
 
   /* 把某个会话的气泡外观应用到界面 */
-  // 给用户 CSS 的选择器加 #chatDetail 前缀，提升优先级，覆盖内置气泡样式
+  // 给用户 CSS 的选择器加双重 #chatDetail 前缀，提升优先级，覆盖内置气泡样式
   function scopeBubbleCSS(css){
     if(!css) return '';
     css = css.replace(/\/\*[\s\S]*?\*\//g, '');
@@ -5378,7 +5410,7 @@ button{-webkit-focus-ring-color:transparent}
       const body = readBlock();
       const scoped = selector.split(',').map(function(s){
         s = s.trim();
-        return s ? '#chatDetail ' + s : s;
+        return s ? '#chatDetail#chatDetail ' + s : s;
       }).join(', ');
       out += scoped + body;
     }
@@ -5393,12 +5425,46 @@ button{-webkit-focus-ring-color:transparent}
     }
     return el;
   }
+  // #rrggbb -> rgba，用于玻璃气泡保留透明度
+  function colorToRgba(color, alpha){
+    let h = String(color || '').trim();
+    if(/^#[0-9a-f]{3}$/i.test(h)){
+      h = '#' + h[1]+h[1] + h[2]+h[2] + h[3]+h[3];
+    }
+    if(/^#[0-9a-f]{6}$/i.test(h)){
+      const n = parseInt(h.slice(1), 16);
+      return 'rgba(' + ((n>>16)&255) + ',' + ((n>>8)&255) + ',' + (n&255) + ',' + alpha + ')';
+    }
+    return h || 'transparent';
+  }
+  // 根据背景亮度选择黑字 / 白字
+  function readableInk(color){
+    let h = String(color || '').trim();
+    if(/^#[0-9a-f]{3}$/i.test(h)){
+      h = '#' + h[1]+h[1] + h[2]+h[2] + h[3]+h[3];
+    }
+    if(/^#[0-9a-f]{6}$/i.test(h)){
+      const n = parseInt(h.slice(1), 16);
+      const r = (n>>16)&255, g = (n>>8)&255, b = n&255;
+      const lum = 0.2126*r + 0.7152*g + 0.0722*b;
+      return lum > 150 ? '#0a0a0a' : '#ffffff';
+    }
+    return '#ffffff';
+  }
   function applyBubbleStyle(c){
     const det = $('#chatDetail');
     if(!c || activeChatId !== c.id) return;
     const st = c.settings || defRole();
-    det.style.setProperty('--bub-mine', st.bubbleMine);
-    det.style.setProperty('--bub-peer', st.bubblePeer);
+    const mine = st.bubbleMine || '#111111';
+    const peer = st.bubblePeer || '#f2f2f2';
+
+    det.style.setProperty('--bub-mine', mine);
+    det.style.setProperty('--bub-peer', peer);
+    det.style.setProperty('--bub-mine-ink', readableInk(mine));
+    det.style.setProperty('--bub-peer-ink', readableInk(peer));
+    det.style.setProperty('--bub-mine-glass', colorToRgba(mine, .82));
+    det.style.setProperty('--bub-peer-glass', colorToRgba(peer, .62));
+
     det.style.setProperty('--bub-size', st.bubbleFontSize + 'px');
     det.classList.toggle('glass-bub', !!st.glassBubble);
     $('#msgScroll').dataset.stamp = st.stampPos;
@@ -5641,12 +5707,15 @@ button{-webkit-focus-ring-color:transparent}
     const c = currentChat(); if(!c) return;
     const files = await pickFiles('image/*,video/*', true);
     if(!files.length) return;
+    let lastOut = null;
     for(const f of files){
       const src = await readFileAsURL(f);
       const isVid = (f.type||'').indexOf('video') === 0;
-      pushMsg({t: isVid ? 'video' : 'image', dir:'out', src: src, ts: Date.now()});
+      lastOut = {t: isVid ? 'video' : 'image', dir:'out', src: src, ts: Date.now()};
+      pushMsg(lastOut);
     }
-    triggerReplyFor(c);
+    if(lastOut) maybeStickerThenReply(c, lastOut);
+    else triggerReplyFor(c);
   }
 
   /* ========================================================
@@ -5688,7 +5757,7 @@ button{-webkit-focus-ring-color:transparent}
       closeSheet();
       const out = {t:'redpacket', dir:'out', rp:{amount:amt, note:note, status:'pending'}, ts:Date.now()};
       pushMsg(out);
-      triggerReplyFor(c);
+      maybeStickerThenReply(c, out);
       scheduleRoleRedpacketDecision(c, out);
       /* 角色有概率回一个 */
       const st = c.settings || defRole();
@@ -5892,8 +5961,9 @@ button{-webkit-focus-ring-color:transparent}
     const c = currentChat(); if(!c) return;
     const src = cv.toDataURL('image/png');
     openSubCheckDoodle();
-    pushMsg({t:'doodle', dir:'out', src: src, ts:Date.now()});
-    triggerReplyFor(c);
+    const out = {t:'doodle', dir:'out', src: src, ts:Date.now()};
+    pushMsg(out);
+    maybeStickerThenReply(c, out);
   };
   function openSubCheckDoodle(){ closeSub('doodle'); }
 
@@ -5911,17 +5981,21 @@ button{-webkit-focus-ring-color:transparent}
       if(Array.isArray(S.inspectKinds[k]) && S.inspectKinds[k].length) INSPECT_KINDS[k].presets = S.inspectKinds[k].slice();
     });
   }
-  // 查岗「选择时间」转为毫秒（默认 10 秒）
+  // 查岗「选择时间」转为毫秒（每次现读最新设置，默认 10 秒）
   function inspectDecisionMs(){
     const d = S.inspectDecision || {value:10, unit:'秒'};
-    return durationMs(d.value, d.unit, 10);
+    const value = Math.max(0.1, Number(d.value) || 10);
+    return durationMs(value, d.unit, 10);
   }
   // 角色在「选择时间」内从用户设定的选项中选一个作答
   function scheduleInspectReply(c, k){
     const kind = INSPECT_KINDS[k] || {};
     const opts = (Array.isArray(kind.presets) ? kind.presets : []).filter(Boolean);
+
+    // 现读最新设置，不再写死 10 秒，也不再随机压短到 0.7 秒
     const ms = inspectDecisionMs();
-    const delay = Math.max(700, Math.random() * ms);
+    const delay = Math.max(700, ms);
+
     showTyping(c.id);
     setTimeout(function(){
       removeTyping(c.id);
@@ -5960,6 +6034,8 @@ button{-webkit-focus-ring-color:transparent}
   }
 
   function inspectEditSheet(){
+    let draftUnit = (S.inspectDecision && S.inspectDecision.unit) || '秒';
+    const currentValue = (S.inspectDecision && S.inspectDecision.value) || 10;
     openSheet(
       '<h3>编辑查岗选项</h3>'+
       Object.keys(INSPECT_KINDS).map(function(k){
@@ -5968,16 +6044,17 @@ button{-webkit-focus-ring-color:transparent}
       }).join('')+
       '<p class="field-label">选择时间</p>'+
       '<div style="display:flex;align-items:center;gap:8px">'+
-        '<input class="field" id="ikVal" type="number" min="1" value="'+S.inspectDecision.value+'" style="margin-bottom:0;flex:1">'+
+        '<input class="field" id="ikVal" type="number" min="1" value="'+currentValue+'" style="margin-bottom:0;flex:1">'+
         '<div class="set-seg" id="ikUnit">'+
-          ['秒','分','时'].map(function(u){ return '<button data-iku="'+u+'" class="'+(S.inspectDecision.unit===u?'on':'')+'">'+u+'</button>'; }).join('')+
+          ['秒','分','时'].map(function(u){ return '<button data-iku="'+u+'" class="'+(draftUnit===u?'on':'')+'">'+u+'</button>'; }).join('')+
         '</div>'+
       '</div>'+
       '<button class="primary" id="ikSave" style="margin-top:14px">保存</button>'
     );
     $$('#ikUnit [data-iku]').forEach(function(b){
       b.onclick = function(){
-        S.inspectDecision.unit = b.dataset.iku;
+        // 先只改草稿，点击“保存”后才写入 S，取消不会污染设置
+        draftUnit = b.dataset.iku;
         $$('#ikUnit button').forEach(x=>x.classList.remove('on'));
         b.classList.add('on');
       };
@@ -5988,7 +6065,10 @@ button{-webkit-focus-ring-color:transparent}
         if(ta) INSPECT_KINDS[k].presets = ta.value.split('\n').map(x=>x.trim()).filter(Boolean);
       });
       const v = Number($('#ikVal').value);
-      S.inspectDecision.value = (v && v > 0) ? v : 10;
+      S.inspectDecision = {
+        value: (v && v > 0) ? v : 10,
+        unit: ['秒','分','时'].indexOf(draftUnit) >= 0 ? draftUnit : '秒'
+      };
       S.inspectKinds = {};
       Object.keys(INSPECT_KINDS).forEach(function(k){ S.inspectKinds[k] = INSPECT_KINDS[k].presets.slice(); });
       save(); closeSheet(); toast('已保存');
