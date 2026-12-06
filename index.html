@@ -2,7 +2,7 @@
 <html lang="zh-CN" data-theme="light">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>love</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#ffffff">
@@ -46,15 +46,20 @@
 [hidden]{display:none!important}
 html,body{
   height:100%;
+  min-height:100vh;
+  min-height:100dvh;
   margin:0;
+  padding:0;
   overflow:hidden;
-  background:transparent;
+  background-color:var(--bg);
+  overscroll-behavior-y:none;
 }
-html{background:transparent;overscroll-behavior:none}
+html{background:var(--bg);overscroll-behavior-y:none}
 body{
   font-family:"PingFang SC","SF Pro Text",-apple-system,BlinkMacSystemFont,"Helvetica Neue","Microsoft YaHei",system-ui,sans-serif;
-  background:transparent; color:var(--ink);
-  display:grid; place-items:center; transition:background .4s var(--ease);
+  background:var(--bg); color:var(--ink);
+  display:grid; place-items:center; min-height:100vh; min-height:100dvh;
+  overscroll-behavior-y:none; transition:background .4s var(--ease);
 }
 button{font-family:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
 input,textarea{font-family:inherit}
@@ -69,9 +74,9 @@ input,textarea{font-family:inherit}
   transition:background .4s var(--ease), border-color .4s var(--ease);
 }
 @media (max-width:480px), (max-height:880px){
-  body{padding:0;background:transparent}
-  html{background:transparent}
-  .phone{width:100vw;height:100dvh;border-radius:0;border:0}
+  body{padding:0;background:var(--bg)}
+  html{background:var(--bg)}
+  .phone{width:100vw;height:100dvh;min-height:100vh;min-height:100dvh;border-radius:0;border:0;background:var(--bg)}
 }
 
 /* 启动遮罩：等 IndexedDB 读取完再显示，避免先闪一下空列表 */
@@ -530,6 +535,7 @@ button{-webkit-focus-ring-color:transparent}
   .subpage{position:fixed;top:0;left:0;width:100%;height:100%;z-index:38}
   .subpage .sub-head{padding-top:calc(10px + env(safe-area-inset-top, 0px))}
 }
+#sp-music{z-index:36}
 #sp-playlist{z-index:37}
 #sp-doc{z-index:39}
 .sub-head{
@@ -701,11 +707,12 @@ button{-webkit-focus-ring-color:transparent}
 .mt-track{flex:1;height:3px;border-radius:99px;background:var(--surface-2);position:relative;overflow:hidden}
 .mt-track i{position:absolute;left:0;top:0;bottom:0;background:var(--ink);border-radius:99px;width:0;transition:width .3s linear}.mt-ctrl{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:16px 0 6px}
 .mt-mode{
-  height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);
-  font-size:11.5px;color:var(--ink-2);white-space:nowrap;min-width:66px;
-  transition:background .3s,color .3s,transform .24s var(--ease);
+  width:46px;height:46px;padding:0;border-radius:999px;border:0;background:transparent;
+  display:grid;place-items:center;color:var(--ink);flex:0 0 auto;
+  transition:transform .24s var(--ease),background .24s;
 }
-.mt-mode:active{transform:scale(.94)}
+.mt-mode .ic{width:22px;height:22px}
+.mt-mode:active{transform:scale(.9)}
 .mt-invite{
   height:40px;padding:0 18px;border-radius:999px;border:1.3px solid var(--ink);background:transparent;
   font-size:13px;color:var(--ink);display:inline-flex;align-items:center;gap:6px;
@@ -869,15 +876,23 @@ button{-webkit-focus-ring-color:transparent}
 #sp-doc .sub-head{min-height:58px;align-items:center;flex-wrap:nowrap}
 #sp-doc .sub-acts{flex:0 0 auto;align-items:center;gap:8px}
 #sp-doc .sub-body{background:transparent;border:0;box-shadow:none}
-#docBody{background:transparent;border:0;box-shadow:none}
+/* 文档编辑区铺满剩余屏幕，不再固定 56vh / 底部留 110px 空白 */
+#docBody{
+  display:flex;flex-direction:column;flex:1;min-height:0;height:auto;
+  padding:2px 18px 12px;overflow-y:auto;
+  background:transparent;border:0;box-shadow:none;
+}
+/* 阅读态内容不压缩，交给 #docBody 滚动 */
+#docBody > *{flex-shrink:0}
 #docBody textarea{
-  display:block;width:100%;min-height:56vh;margin:0 0 14px;padding:0;
+  display:block;width:100%;flex:1 1 auto;flex-shrink:1;min-height:0;height:auto;
+  margin:0;padding:0;overflow-y:auto;
   background:transparent;border:0;border-radius:0;outline:none;resize:none;
   font-size:15px;line-height:1.8;color:var(--ink);
   box-sizing:border-box;word-break:break-word;overflow-wrap:anywhere;
 }
 #docTitleInput{
-  display:block;width:100%;height:auto;margin:2px 0 14px;padding:0;
+  display:block;width:100%;height:auto;flex:0 0 auto;margin:2px 0 14px;padding:0;
   background:transparent;border:0;border-radius:0;outline:none;
   font-size:20px;line-height:1.35;font-weight:700;color:var(--ink);
 }
@@ -1098,12 +1113,14 @@ button{-webkit-focus-ring-color:transparent}
 .ctxmenu .ic{width:18px;height:18px}
 .bubble.stickered{position:relative}
 .msg .stk{
-  position:absolute;top:-10px;font-size:18px;line-height:1;z-index:5;
+  position:absolute;top:-10px;font-size:18px;line-height:1;z-index:10;
   filter:drop-shadow(0 1px 2px rgba(0,0,0,.18));pointer-events:none;
 }
 .msg .stk img{display:block;width:24px;height:24px;object-fit:contain}
-.msg.out .stk{right:-10px;left:auto}
-.msg.in .stk{left:-10px;right:auto}
+/* 角色（左）：贴纸在气泡右上角 */
+.msg.in .stk{right:-10px;left:auto}
+/* 用户（右）：贴纸在气泡左上角 */
+.msg.out .stk{left:-10px;right:auto}
 .msg .msgwrap{position:relative;display:flex;flex-direction:column;align-items:flex-start;width:fit-content;max-width:82%;min-width:0;box-sizing:border-box}
 /* 贴纸相对“气泡本体”定位，引用框在它外面，避免贴纸跑到引用框上 */
 .msg .bubble-wrap{position:relative;width:fit-content;max-width:100%;min-width:0}
@@ -1355,6 +1372,8 @@ button{-webkit-focus-ring-color:transparent}
   <symbol id="i-next" viewBox="0 0 24 24"><path d="M6.4 6.2 15 12l-8.6 5.8z" fill="currentColor" stroke="none" /><path d="M17.6 5.8v12.4" /></symbol>
   <symbol id="i-prev" viewBox="0 0 24 24"><path d="M17.6 6.2 9 12l8.6 5.8z" fill="currentColor" stroke="none" /><path d="M6.4 5.8v12.4" /></symbol>
   <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M3.6 7.4h3.2c1.4 0 2.6.8 3.4 2l3.6 5.6c.8 1.2 2 2 3.4 2h3.2" /><path d="M17.8 4.2 21 7.4l-3.2 3.2M17.8 13.4 21 16.6l-3.2 3.2" /><path d="M3.6 16.6h3.2c1.4 0 2.6-.8 3.4-2" /></symbol>
+  <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M17.2 4.8 20.4 8l-3.2 3.2" /><path d="M20 8H8.2A4.2 4.2 0 0 0 4 12.2" /><path d="M6.8 19.2 3.6 16l3.2-3.2" /><path d="M4 16h11.8A4.2 4.2 0 0 0 20 11.8" /></symbol>
+  <symbol id="i-repeat-one" viewBox="0 0 24 24"><path d="M17.2 4.8 20.4 8l-3.2 3.2" /><path d="M20 8H8.2A4.2 4.2 0 0 0 4 12.2" /><path d="M6.8 19.2 3.6 16l3.2-3.2" /><path d="M4 16h11.8A4.2 4.2 0 0 0 20 11.8" /><path d="M11.2 10.3 12.6 9.4v5.2" /></symbol>
   <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15.4V4.6M8 8.6 12 4.6l4 4M4.9 17.4v1.2a1.8 1.8 0 0 0 1.8 1.8h10.6a1.8 1.8 0 0 0 1.8-1.8v-1.2" /></symbol>
   <symbol id="i-moon-card" viewBox="0 0 24 24"><path d="M20.4 14.6A8.6 8.6 0 0 1 9.4 3.6a8.6 8.6 0 1 0 11 11z" /></symbol><symbol id="i-sun-card" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2" /><path d="M12 2.6v2.4M12 19v2.4M2.6 12h2.4M19 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M18.7 5.3 17 7M7 17l-1.7 1.7" /></symbol>
   <symbol id="i-camera" viewBox="0 0 24 24"><rect x="3.2" y="6.8" width="17.6" height="13" rx="4.2" /><path d="M8.8 6.8 10.2 4.2h3.6l1.4 2.6" /><circle cx="12" cy="13.2" r="3.4" /></symbol>
@@ -1656,7 +1675,7 @@ button{-webkit-focus-ring-color:transparent}
           </div>
 
           <div class="mt-ctrl">
-            <button class="mt-mode" id="mtMode">顺序播放</button>
+            <button class="mt-mode" id="mtMode" aria-label="顺序播放" title="顺序播放"><svg class="ic"><use href="#i-repeat" /></svg></button>
             <button class="mt-c" id="mtPrev"><svg class="ic"><use href="#i-prev" /></svg></button>
             <button class="mt-c play" id="mtPlay"><svg class="ic"><use href="#i-play" /></svg></button><button class="mt-c" id="mtNext"><svg class="ic"><use href="#i-next" /></svg></button>
             <button class="mt-c" id="mtListBtn"><svg class="ic"><use href="#i-menu" /></svg></button>
@@ -3417,9 +3436,8 @@ button{-webkit-focus-ring-color:transparent}
   ======================================================== */
   function openSub(name){
     const el = $('#sp-' + name); if(!el) return;
-    // 音乐播放页与歌单页是同级页面，必须互斥，避免关闭一个后露出另一个
+    // 从发现页进入播放页时清掉残留歌单；从播放页进入歌单时保留播放页作为返回目标
     if(name==='music') closeSub('playlist');
-    if(name==='playlist') closeSub('music');
     el.classList.add('on');
     syncGlobalTopBar();             // 子页面打开：隐藏全局顶栏
     if(name==='moment'){ renderMoment(); S.momentReadTs = Date.now(); save(); renderUnread(); }
@@ -3566,7 +3584,7 @@ button{-webkit-focus-ring-color:transparent}
     let html = '';
     if(isEdit){
       html += '<input id="docTitleInput" placeholder="标题" value="'+esc(title)+'">';
-      html += '<textarea id="docBodyInput" placeholder="正文…" style="min-height:56vh">'+esc(text)+'</textarea>';
+      html += '<textarea id="docBodyInput" placeholder="正文…">'+esc(text)+'</textarea>';
     } else {
       html += '<div class="doc-view-title">'+esc(title||'无标题')+'</div>';
       html += '<div class="doc-view-meta">'+esc(currentDoc.timeLabel||'')+'</div>';
@@ -4000,6 +4018,17 @@ button{-webkit-focus-ring-color:transparent}
     return S.chats.find(c=>c.id===S.listenWith && c.type==='role') || null;
   }
 
+  /* 播放模式按钮：只显示图标，文字用 title/aria-label */
+  function syncMusicModeBtn(mode){
+    mode = mode || MODES.find(m=>m.key===S.playMode) || MODES[0];
+    const icon = mode.key==='random' ? 'i-shuffle' : mode.key==='single' ? 'i-repeat-one' : 'i-repeat';
+    const btn = $('#mtMode');
+    if(!btn) return;
+    btn.innerHTML = '<svg class="ic"><use href="#'+icon+'"/></svg>';
+    btn.title = mode.label;
+    btn.setAttribute('aria-label', mode.label);
+  }
+
   /* 播放界面 */
   function renderMusic(){
     const peer = listenPeer();
@@ -4017,7 +4046,7 @@ button{-webkit-focus-ring-color:transparent}
     }
 
     const mode = MODES.find(m=>m.key===S.playMode) || MODES[0];
-    $('#mtMode').textContent = mode.label;
+    syncMusicModeBtn(mode);
 
     if(!S.tracks.length){
       $('#mtTitle').textContent = '还没有歌曲';
@@ -4222,7 +4251,7 @@ button{-webkit-focus-ring-color:transparent}
     const i = MODES.findIndex(m=>m.key===S.playMode);
     S.playMode = MODES[(i+1) % MODES.length].key;
     save();
-    $('#mtMode').textContent = MODES.find(m=>m.key===S.playMode).label;
+    syncMusicModeBtn();
     toast(MODES.find(m=>m.key===S.playMode).label);
   };
   $('#mtListBtn').onclick = function(e){
