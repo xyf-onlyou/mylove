@@ -11,6 +11,7 @@
 <style>
 /* ============ 设计变量 ============ */
 :root{
+  color-scheme:light;
   --bg:#ffffff; --surface:#f4f4f4; --surface-2:#ececec;
   --line:rgba(0,0,0,.10); --line-2:rgba(0,0,0,.22);
   --ink:#0a0a0a; --ink-2:#8a8a8a; --ink-3:#b3b3b3;
@@ -20,6 +21,7 @@
   --ease:cubic-bezier(.22,1,.36,1);
 }
 :root[data-theme="dark"]{
+  color-scheme:dark;
   --bg:#080808; --surface:#151515; --surface-2:#1e1e1e;
   --line:rgba(255,255,255,.10); --line-2:rgba(255,255,255,.22);
   --ink:#f6f6f6; --ink-2:#8f8f8f; --ink-3:#5e5e5e;
@@ -27,6 +29,7 @@
   --boost:#f6f6f6; --boost-ink:#080808; --in:#1a1a1a;
   --backdrop:#0d0d0d; --frame:#2b2b2b;
 }
+:root[data-theme="auto"]{color-scheme:light dark;}
 @media (prefers-color-scheme: dark){
   :root[data-theme="auto"]{
     --bg:#080808; --surface:#151515; --surface-2:#1e1e1e;
@@ -41,12 +44,19 @@
 /* ============ 基础 ============ */
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
-html,body{height:100%;margin:0;overflow:hidden}
+html,body{
+  height:100%;
+  min-height:100vh;
+  min-height:100dvh;
+  margin:0;
+  overflow:hidden;
+  background-color:var(--bg);
+}
 html{background:var(--bg);overscroll-behavior:none}
 body{
   font-family:"PingFang SC","SF Pro Text",-apple-system,BlinkMacSystemFont,"Helvetica Neue","Microsoft YaHei",system-ui,sans-serif;
   background:var(--backdrop); color:var(--ink);
-  display:grid; place-items:center; min-height:100dvh; transition:background .4s var(--ease);
+  display:grid; place-items:center; min-height:100vh; min-height:100dvh; transition:background .4s var(--ease);
 }
 button{font-family:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
 input,textarea{font-family:inherit}
@@ -63,7 +73,15 @@ input,textarea{font-family:inherit}
 @media (max-width:480px), (max-height:880px){
   body{padding:0;background:var(--bg)}
   html{background:var(--bg)}
-  .phone{width:100vw;height:100dvh;border-radius:0;border:0}
+  .phone{width:100vw;height:100dvh;border-radius:0;border:0;position:relative;z-index:1}
+  /* 浏览器底部安全区兜底：把主题背景一直画到屏幕最底部之外 */
+  body::after{
+    content:"";
+    position:fixed;left:0;right:0;bottom:-120px;
+    height:calc(200px + env(safe-area-inset-bottom, 0px));
+    background:var(--bg);
+    z-index:0;pointer-events:none;
+  }
 }
 
 /* 状态栏：固定 48px，flex 垂直居中，上下留白均分（约 15px） */
@@ -271,6 +289,14 @@ input,textarea{font-family:inherit}
 .quote-preview-label{font-size:10px;line-height:1.2;color:var(--ink-3)}
 .quote-preview-text{font-size:11.5px;line-height:1.35;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .quote-preview-close{width:24px;height:24px;flex:0 0 24px;border-radius:50%;display:grid;place-items:center;color:var(--ink-2);font-size:18px;line-height:1;background:transparent}
+/* 输入栏底部的安全区背景：不透明、一直铺到屏幕底边 */
+.composer-dock{
+  position:absolute;left:0;right:0;bottom:0;z-index:3;
+  height:calc(92px + env(safe-area-inset-bottom, 0px));
+  padding-bottom:env(safe-area-inset-bottom, 0px);
+  background:linear-gradient(to top, var(--bg) 0%, var(--bg) 72%, transparent 100%);
+  pointer-events:none;
+}
 /* 输入栏 */
 .composer{
   position:absolute;left:14px;right:14px;bottom:calc(20px + env(safe-area-inset-bottom, 0px));height:52px;
@@ -402,6 +428,14 @@ input,textarea{font-family:inherit}
 .section-gap{height:22px}
 
 /* ============ 底部导航（玻璃悬浮） ============ */
+/* 导航栏下方的安全区背景：不透明、向屏幕底部延伸 */
+.bottom-dock{
+  position:absolute;left:0;right:0;bottom:0;z-index:29;
+  height:calc(112px + env(safe-area-inset-bottom, 0px));
+  padding-bottom:env(safe-area-inset-bottom, 0px);
+  background:linear-gradient(to top, var(--bg) 0%, var(--bg) 78%, transparent 100%);
+  pointer-events:none;
+}
 .tabbar{
   position:absolute;left:16px;right:16px;bottom:calc(18px + env(safe-area-inset-bottom, 0px));height:74px;z-index:30;
   display:flex;align-items:center;padding:0 6px;
@@ -780,6 +814,30 @@ button{-webkit-focus-ring-color:transparent}
 .mem-list::-webkit-scrollbar{display:none}
 .mem-row{display:block;width:100%;text-align:left;font-size:12.5px;line-height:1.5;padding:10px 14px;border-radius:12px;background:var(--surface);border:1.4px solid transparent;color:var(--ink);transition:border-color .2s}
 .mem-row.on{border-color:var(--ink)}
+/* 群聊：添加到谁的记忆库（多选） */
+.mem-pick-list{display:flex;flex-direction:column;gap:8px;max-height:42vh;overflow-y:auto;margin:12px 0 4px;scrollbar-width:none}
+.mem-pick-list::-webkit-scrollbar{display:none}
+.mem-pick{
+  display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:8px 12px;
+  border:1px solid var(--line);border-radius:15px;background:var(--surface);color:var(--ink);
+  text-align:left;transition:background .2s,color .2s,border-color .2s,transform .2s var(--ease);
+}
+.mem-pick:active{transform:scale(.985)}
+.mem-pick.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.mem-pick .mem-ava{
+  width:34px;height:34px;border-radius:50%;overflow:hidden;flex:0 0 auto;
+  display:grid;place-items:center;background:var(--bg);border:1px solid var(--line);
+  font-size:13px;font-weight:600;
+}
+.mem-pick.on .mem-ava{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.35);color:var(--bg)}
+.mem-pick .mem-ava img{width:100%;height:100%;object-fit:cover;display:block}
+.mem-pick .mem-name{flex:1;min-width:0;font-size:14px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mem-pick .mem-check{
+  width:22px;height:22px;border-radius:50%;flex:0 0 auto;
+  display:grid;place-items:center;border:1.5px solid var(--line-2);
+  font-size:12px;opacity:.35;transition:opacity .2s,background .2s,color .2s;
+}
+.mem-pick.on .mem-check{opacity:1;background:var(--bg);color:var(--ink);border-color:var(--bg)}
 .doc-row{display:block;width:100%;text-align:left;padding:14px 16px;border-radius:16px;background:var(--surface);border:1px solid var(--line);margin-bottom:10px;color:var(--ink)}
 .doc-row:active{transform:scale(.99)}
 .doc-top{display:flex;align-items:center;gap:6px;margin-bottom:6px}
@@ -1441,6 +1499,7 @@ button{-webkit-focus-ring-color:transparent}
   </div>
 
   <div class="quote-preview" id="quotePreview" aria-live="polite"></div>
+  <div class="composer-dock" aria-hidden="true"></div>
   <div class="composer" id="composer">
     <button class="cbtn" id="voiceBtn"><svg class="ic"><use href="#i-mic" /></svg></button>
     <div class="input-wrap">
@@ -1453,6 +1512,7 @@ button{-webkit-focus-ring-color:transparent}
   </div>
 </div>
   <!-- 底部玻璃导航 -->
+  <div class="bottom-dock" aria-hidden="true"></div>
   <nav class="tabbar" id="tabbar">
     <button class="tab active" data-tab="chat">
       <span class="ico"><svg class="ic"><use href="#i-chat" /></svg></span>
@@ -2634,17 +2694,37 @@ button{-webkit-focus-ring-color:transparent}
     else kickReplyEngine(c);
   }
 
+  /* ========================================================
+     记忆库：统一写入入口
+     - 复用现有 c.memories 数组结构，不新建表
+     - 去重、上限 500，与自动拾取逻辑保持一致
+  ======================================================== */
+  function addMessageToMemory(roleId, msgText){
+    if(roleId == null) return false;
+    const role = S.chats.find(function(c){
+      return c && c.type === 'role' && (String(c.id) === String(roleId) || String(c.name) === String(roleId));
+    });
+    if(!role) return false;
+
+    const text = String(msgText == null ? '' : msgText).trim();
+    if(!text) return false;
+
+    role.memories = role.memories || [];
+    if(role.memories.indexOf(text) >= 0) return false;
+
+    role.memories.push(text);
+    if(role.memories.length > 500) role.memories = role.memories.slice(-500);
+    save();
+    return true;
+  }
+
   // 角色按概率拾取用户文字消息，进入专属记忆库
   function maybePickupMemory(c, text){
     if(!c || c.type !== 'role' || !text) return;
     const st = c.settings || defRole();
     const prob = Math.max(0, Math.min(100, Number(st.memoryPickupProb === '' || st.memoryPickupProb == null ? 3 : st.memoryPickupProb)));
     if(Math.random()*100 >= prob) return;
-    c.memories = c.memories || [];
-    if(c.memories.indexOf(text) >= 0) return;
-    c.memories.push(text);
-    if(c.memories.length > 500) c.memories = c.memories.slice(-500);
-    save();
+    addMessageToMemory(c.id, text);
   }
 
   function sendMessage(){
@@ -5137,12 +5217,13 @@ button{-webkit-focus-ring-color:transparent}
     el = document.createElement('div');
     el.id = 'ctxMenu'; el.className = 'ctxmenu';
     el.innerHTML =
+      '<button type="button" data-c="memory"><svg class="ic"><use href="#i-plus"/></svg><span>添加</span></button>'+
       '<button type="button" data-c="quote"><svg class="ic"><use href="#i-comment"/></svg><span>引用</span></button>'+
       '<button type="button" data-c="sticker"><svg class="ic"><use href="#i-smile"/></svg><span>贴纸</span></button>'+
       '<button type="button" data-c="copy"><svg class="ic"><use href="#i-copy"/></svg><span>复制</span></button>'+
       '<button type="button" data-c="del"><svg class="ic"><use href="#i-trash"/></svg><span>删除</span></button>';
     $('#phone').appendChild(el);
-    // 事件委托保证四个按钮全部可用，避免 querySelector 只绑定第一个。
+    // 事件委托保证所有按钮都可用，避免 querySelector 只绑定第一个。
     el.addEventListener('click', function(e){
       const b=e.target.closest('button[data-c]');
       if(!b || !el.contains(b)) return;
@@ -5178,6 +5259,92 @@ button{-webkit-focus-ring-color:transparent}
     if(m.content!=null && String(m.content).trim()) return String(m.content);
     return ({image:'[图片]',video:'[视频]',voice:'[语音]',doodle:'[涂鸦]',redpacket:'[红包]',divi:'[占卜]',call:'[通话]'})[m.t]||'';
   }
+  // 记忆中只保存真正的文字，图片/[红包] 等占位符不入库
+  function memoryTextOf(m){
+    if(!m) return '';
+    if(m.text != null && String(m.text).trim()) return String(m.text).trim();
+    if(m.content != null && String(m.content).trim()) return String(m.content).trim();
+    return '';
+  }
+
+  /* 群聊：把当前消息添加到所选角色的记忆库 */
+  function openMemoryPicker(groupChat, text){
+    const roles = groupMembers(groupChat).map(function(name){
+      return S.chats.find(function(c){ return c && c.type === 'role' && c.name === name; });
+    }).filter(Boolean);
+
+    if(!roles.length){ toast('这个群聊里没有可添加的角色'); return; }
+
+    const preview = text.length > 38 ? text.slice(0, 38) + '…' : text;
+    const roleAva = function(r){
+      return r.avatar ? '<img src="'+esc(r.avatar)+'" alt="">' : esc(first(r.name));
+    };
+
+    openSheet(
+      '<h3>要添加到谁的记忆库？</h3>'+
+      '<p class="sub">消息：'+esc(preview)+'</p>'+
+      '<div class="mem-pick-list" id="memPickList">'+
+        roles.map(function(r){
+          return '<button type="button" class="mem-pick" data-mem-id="'+esc(r.id)+'" aria-pressed="false">'+
+            '<span class="mem-ava">'+roleAva(r)+'</span>'+
+            '<span class="mem-name">'+esc(r.name)+'</span>'+
+            '<span class="mem-check">✓</span>'+
+          '</button>';
+        }).join('')+
+      '</div>'+
+      '<button type="button" class="mini" id="memSelectAll" style="width:100%;height:44px;justify-content:center;margin-top:12px">全选（所有人）</button>'+
+      '<button type="button" class="primary" id="memPickOk">添加到记忆库（0）</button>'+
+      '<button type="button" class="ghost-btn" id="memPickCancel">取消</button>'
+    );
+
+    const selected = new Set();
+
+    function syncPicker(){
+      $$('#memPickList [data-mem-id]').forEach(function(b){
+        const on = selected.has(b.dataset.memId);
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      const all = selected.size === roles.length;
+      const allBtn = $('#memSelectAll');
+      allBtn.classList.toggle('on', all);
+      allBtn.textContent = all ? '取消全选' : '全选（所有人）';
+      $('#memPickOk').textContent = '添加到记忆库（' + selected.size + '）';
+    }
+
+    $$('#memPickList [data-mem-id]').forEach(function(b){
+      b.onclick = function(){
+        const id = b.dataset.memId;
+        if(selected.has(id)) selected.delete(id);
+        else selected.add(id);
+        syncPicker();
+      };
+    });
+
+    $('#memSelectAll').onclick = function(){
+      if(selected.size === roles.length) selected.clear();
+      else roles.forEach(function(r){ selected.add(String(r.id)); });
+      syncPicker();
+    };
+
+    $('#memPickCancel').onclick = closeSheet;
+
+    $('#memPickOk').onclick = function(){
+      if(!selected.size){ toast('请先选择角色'); return; }
+      let added = 0;
+      selected.forEach(function(id){
+        if(addMessageToMemory(id, text)) added++;
+      });
+      const names = roles.filter(function(r){ return selected.has(String(r.id)); }).map(function(r){ return r.name; });
+      closeSheet();
+      if($('#sp-memory') && $('#sp-memory').classList.contains('on')) renderMemory();
+      toast(added
+        ? '已添加至 ' + (names.length <= 3 ? names.join('、') : selected.size + ' 个角色') + ' 的记忆库'
+        : '所选角色已经包含这条记忆');
+    };
+
+    syncPicker();
+  }
   function renderQuotePreview(){
     const el=$('#quotePreview'); if(!el) return;
     if(!pendingQuote){el.classList.remove('on');el.innerHTML='';return;}el.innerHTML='<div class="quote-preview-main"><span class="quote-preview-label">引用 '+esc(pendingQuote.name||'消息')+'</span><span class="quote-preview-text">'+esc(pendingQuote.text||'[消息]')+'</span></div><button type="button" class="quote-preview-close" id="quotePreviewClose" aria-label="取消引用">×</button>';
@@ -5197,6 +5364,15 @@ button{-webkit-focus-ring-color:transparent}
   }
   function ctxAction(action){
     const c=currentChat(),m=ctxMsg;if(!c||!m){closeCtx();return;}
+    if(action==='memory'){
+      const text = memoryTextOf(m);
+      closeCtx();
+      if(!text){ toast('这条消息没有可添加的文字内容'); return; }
+      if(c.type === 'group'){ openMemoryPicker(c, text); return; }
+      if(addMessageToMemory(c.id, text)) toast('已添加至 ' + c.name + ' 的记忆库');
+      else toast('这条消息已在 ' + c.name + ' 的记忆库中');
+      return;
+    }
     if(action==='quote'){
       const mine=m.dir==='out'||m.sender==='me'||m.t==='out';
       pendingQuote={chatId:c.id,name:mine?(S.me.name||'我'):(m.who||c.name||'角色'),text:actionText(m)||'[消息]'};
