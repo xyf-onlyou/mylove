@@ -69,6 +69,14 @@ input,textarea{font-family:inherit}
   flex:0 0 48px; display:flex; align-items:flex-end; justify-content:space-between;
   padding:0 26px 6px; font-size:13.5px; font-weight:600; letter-spacing:.02em; color:var(--ink);
 }
+/* 进入聊天详情时隐藏全局顶栏，把 48px 高度让给聊天内容 */
+#global-top-bar.hide-in-chat{display:none!important}
+/* 顶栏隐藏后，聊天详情从机身最顶部开始，避免顶部留白 */
+#global-top-bar.hide-in-chat ~ #chatDetail{top:0}
+/* 刘海屏 / 灵动岛：把原生安全区还给聊天头部，避免标题被遮挡 */
+#global-top-bar.hide-in-chat ~ #chatDetail .chat-head{
+  padding-top:calc(8px + env(safe-area-inset-top, 0px));
+}
 .statusbar .sb-r{display:flex;align-items:center;gap:6px;opacity:.9}
 .statusbar .ic{width:15px;height:15px;stroke-width:2}
 .statusbar .batt{display:flex;align-items:center;gap:5px}
@@ -202,8 +210,8 @@ input,textarea{font-family:inherit}
 .msg.is-new,.sys.is-new{animation:pop .38s var(--ease) both}
 .msg.out{justify-content:flex-end}
 /* 涂鸦消息沿用发送者方向：用户右侧，角色左侧 */
-.msg.out .msgwrap{margin-left:auto}
-.msg.in .msgwrap{margin-right:auto}
+.msg.out .msgwrap{margin-left:auto;align-items:flex-end}
+.msg.in .msgwrap{margin-right:auto;align-items:flex-start}
 .bubble{
   position:relative;
   display:block;width:fit-content;max-width:100%;min-width:0;box-sizing:border-box;
@@ -966,7 +974,12 @@ button{-webkit-focus-ring-color:transparent}
 }
 .msg .stk img{display:block;width:24px;height:24px;object-fit:contain}.msg.out .stk{left:-8px}
 .msg.in .stk{right:-8px}
-.msg .msgwrap{position:relative;width:fit-content;max-width:82%;min-width:0;box-sizing:border-box}
+.msg .msgwrap{position:relative;display:flex;flex-direction:column;align-items:flex-start;width:fit-content;max-width:82%;min-width:0;box-sizing:border-box}
+/* 用户自己的消息：引用框、气泡、已读标记都要和整体一起靠右，
+   否则较长的引用框会把 msgwrap 撑宽，短气泡就留在左边。 */
+.msg.out .bubble,
+.msg.out .quote-line,
+.msg.out .readmark{align-self:flex-end;margin-left:auto}
 .quote-preview{
   display:none;align-items:center;gap:8px;min-width:0;max-width:100%;
   margin:0 12px 6px;padding:6px 10px;border:1px solid var(--line);
@@ -1222,8 +1235,8 @@ button{-webkit-focus-ring-color:transparent}
 
 <div class="phone" id="phone">
 
-  <!-- 状态栏 -->
-  <div class="statusbar">
+  <!-- 全局状态栏 / 顶栏（进入聊天详情时隐藏） -->
+  <div class="statusbar" id="global-top-bar">
     <span id="sbTime">--:--</span>
     <span class="sb-r">
       <svg class="ic"><use href="#i-signal" /></svg>
@@ -2009,11 +2022,17 @@ button{-webkit-focus-ring-color:transparent}
     if(at) at.style.display = (c && c.type === 'group') ? '' : 'none';
   }
 
+  function setGlobalTopBarHidden(hide){
+    const bar = $('#global-top-bar');
+    if(bar) bar.classList.toggle('hide-in-chat', !!hide);
+  }
+
   function openChat(id){
     markActive(true);
     ['moment','music','playlist','divine','letter','roleset','doodle','memory','docs','doc'].forEach(closeSub);
     activeChatId = id;
     const c = currentChat(); if(!c) return;
+    setGlobalTopBarHidden(true);   // 进入聊天详情：隐藏全局顶栏
     $('#chatName').textContent = c.name;
     const headAvatar = $('#chatAvatar');
     if(c.avatar){ headAvatar.textContent = ''; headAvatar.style.backgroundImage = 'url("'+c.avatar+'")'; headAvatar.style.backgroundSize = 'cover'; headAvatar.style.backgroundPosition = 'center'; }
@@ -2031,6 +2050,7 @@ button{-webkit-focus-ring-color:transparent}
     // 关键：退出聊天必须清空 activeChatId。
     // 否则主动消息调度会一直把该角色判定为「当前正在聊天」而永远跳过它。
     activeChatId = null;
+    setGlobalTopBarHidden(false);  // 返回列表 / 其他模块：恢复全局顶栏
     // 仅关闭聊天视图，不清理任何会话的回复计时器；角色回复在后台继续写入对应会话。
     $('#chatDetail').classList.remove('on');
     $('#namePill').classList.remove('open');
@@ -6206,6 +6226,7 @@ button{-webkit-focus-ring-color:transparent}
     $('#clOk').onclick = function(){
       try{ localStorage.removeItem(KEY); localStorage.removeItem(LAST_ACTIVE_KEY); }catch(e){}
       clearTimeout(proactiveMsgTimer);
+      closeChat();                    // 清除数据时也退出聊天并恢复全局顶栏
       S = defaults(); save(); closeSheet();
       markActive(true);
       mtLoadedFor = -1; clearTimeout(mtPeerTimer);
