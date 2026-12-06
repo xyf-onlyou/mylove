@@ -73,15 +73,7 @@ input,textarea{font-family:inherit}
 @media (max-width:480px), (max-height:880px){
   body{padding:0;background:var(--bg)}
   html{background:var(--bg)}
-  .phone{width:100vw;height:100dvh;border-radius:0;border:0;position:relative;z-index:1}
-  /* 浏览器底部安全区兜底：把主题背景一直画到屏幕最底部之外 */
-  body::after{
-    content:"";
-    position:fixed;left:0;right:0;bottom:-120px;
-    height:calc(200px + env(safe-area-inset-bottom, 0px));
-    background:var(--bg);
-    z-index:0;pointer-events:none;
-  }
+  .phone{width:100vw;height:100dvh;min-height:100vh;min-height:100dvh;border-radius:0;border:0}
 }
 
 /* 状态栏：固定 48px，flex 垂直居中，上下留白均分（约 15px） */
@@ -110,7 +102,7 @@ input,textarea{font-family:inherit}
 .views{position:relative;flex:1;overflow:hidden}
 .view{
   position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;
-  padding:0 20px calc(132px + env(safe-area-inset-bottom, 0px));
+  padding:0 20px 132px;
   display:none;-webkit-overflow-scrolling:touch;
   scrollbar-width:none;
 }
@@ -224,7 +216,7 @@ input,textarea{font-family:inherit}
 #deleteGroupTool{width:58px}
 .tool .ic{width:20px;height:20px;color:var(--ink)}
 
-/* 消息区 */.msg-scroll{flex:1;overflow-y:auto;padding:6px 18px calc(116px + env(safe-area-inset-bottom, 0px));scrollbar-width:none}
+/* 消息区 */.msg-scroll{flex:1;overflow-y:auto;padding:6px 18px 116px;scrollbar-width:none}
 .msg-scroll::-webkit-scrollbar{display:none}
 .day{text-align:center;font-size:11.5px;color:var(--ink-3);margin:12px 0 16px;letter-spacing:.06em}
 .stamp{text-align:center;font-size:11px;color:var(--ink-3);margin:16px 0 8px}
@@ -283,27 +275,30 @@ input,textarea{font-family:inherit}
 .typing i:nth-child(3){animation-delay:.3s}
 
 /* 引用预览：固定在输入栏正上方，不覆盖消息 */
-.quote-preview{position:absolute;left:50%;bottom:calc(78px + env(safe-area-inset-bottom, 0px));transform:translateX(-50%);width:calc(100% - 44px);max-width:330px;min-height:38px;display:none;align-items:center;gap:8px;padding:6px 9px;border:1px solid var(--line);border-radius:12px;background:var(--glass);backdrop-filter:blur(18px) saturate(1.5);-webkit-backdrop-filter:blur(18px) saturate(1.5);box-shadow:0 3px 14px rgba(0,0,0,.07);z-index:7;box-sizing:border-box}
+.quote-preview{position:absolute;left:50%;bottom:78px;transform:translateX(-50%);width:calc(100% - 44px);max-width:330px;min-height:38px;display:none;align-items:center;gap:8px;padding:6px 9px;border:1px solid var(--line);border-radius:12px;background:var(--glass);backdrop-filter:blur(18px) saturate(1.5);-webkit-backdrop-filter:blur(18px) saturate(1.5);box-shadow:0 3px 14px rgba(0,0,0,.07);z-index:7;box-sizing:border-box}
 .quote-preview.on{display:flex}
 .quote-preview-main{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1;text-align:center}
 .quote-preview-label{font-size:10px;line-height:1.2;color:var(--ink-3)}
 .quote-preview-text{font-size:11.5px;line-height:1.35;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .quote-preview-close{width:24px;height:24px;flex:0 0 24px;border-radius:50%;display:grid;place-items:center;color:var(--ink-2);font-size:18px;line-height:1;background:transparent}
-/* 输入栏底部的安全区背景：不透明、一直铺到屏幕底边 */
-.composer-dock{
-  position:absolute;left:0;right:0;bottom:0;z-index:3;
-  height:calc(92px + env(safe-area-inset-bottom, 0px));
-  padding-bottom:env(safe-area-inset-bottom, 0px);
-  background:linear-gradient(to top, var(--bg) 0%, var(--bg) 72%, transparent 100%);
-  pointer-events:none;
+/* 输入栏容器：全宽贴底、不透明白底，彻底盖住底部黑边 */
+.chat-input-container{
+  position:fixed;left:0;right:0;bottom:0;width:100%;
+  background:var(--bg);
+  padding:10px 15px;
+  z-index:5;
+  box-sizing:border-box;
+}
+/* 桌面端手机模型内使用 absolute，避免 fixed 铺满整个浏览器窗口 */
+@media (min-width:481px) and (min-height:881px){
+  .chat-input-container{position:absolute}
 }
 /* 输入栏 */
 .composer{
-  position:absolute;left:14px;right:14px;bottom:calc(20px + env(safe-area-inset-bottom, 0px));height:52px;
+  position:relative;width:100%;height:52px;
   display:flex;align-items:center;gap:6px;padding:0 7px;
   border-radius:999px;background:var(--glass);border:1px solid var(--glass-b);
   backdrop-filter:blur(22px) saturate(1.7);-webkit-backdrop-filter:blur(22px) saturate(1.7);
-  z-index:5;
 }
 .cbtn{width:38px;height:38px;border-radius:999px;display:grid;place-items:center;color:var(--ink-2);transition:color .25s,transform .25s var(--ease),background .25s}
 .cbtn:active{transform:scale(.88)}
@@ -329,7 +324,7 @@ input,textarea{font-family:inherit}
 
 /* 表情 / 加号面板 */
 .panel{
-  position:absolute;left:14px;right:14px;bottom:calc(86px + env(safe-area-inset-bottom, 0px));z-index:4;
+  position:absolute;left:14px;right:14px;bottom:86px;z-index:4;
   background:var(--glass);border:1px solid var(--glass-b);border-radius:26px;padding:14px;
   backdrop-filter:blur(24px) saturate(1.7);-webkit-backdrop-filter:blur(24px) saturate(1.7);
   opacity:0;transform:translateY(10px) scale(.98);pointer-events:none;
@@ -428,16 +423,8 @@ input,textarea{font-family:inherit}
 .section-gap{height:22px}
 
 /* ============ 底部导航（玻璃悬浮） ============ */
-/* 导航栏下方的安全区背景：不透明、向屏幕底部延伸 */
-.bottom-dock{
-  position:absolute;left:0;right:0;bottom:0;z-index:29;
-  height:calc(112px + env(safe-area-inset-bottom, 0px));
-  padding-bottom:env(safe-area-inset-bottom, 0px);
-  background:linear-gradient(to top, var(--bg) 0%, var(--bg) 78%, transparent 100%);
-  pointer-events:none;
-}
 .tabbar{
-  position:absolute;left:16px;right:16px;bottom:calc(18px + env(safe-area-inset-bottom, 0px));height:74px;z-index:30;
+  position:absolute;left:16px;right:16px;bottom:18px;height:74px;z-index:30;
   display:flex;align-items:center;padding:0 6px;
   border-radius:999px;border:1px solid var(--glass-b);
   background:var(--glass);
@@ -462,7 +449,7 @@ button{-webkit-focus-ring-color:transparent}
 .sheet-mask.on{opacity:1;pointer-events:auto}
 .sheet{
   position:absolute;left:0;right:0;bottom:0;z-index:41;background:var(--bg);
-  border-radius:30px 30px 0 0;padding:10px 20px calc(26px + env(safe-area-inset-bottom, 0px));
+  border-radius:30px 30px 0 0;padding:10px 20px 26px;
   transform:translateY(105%);transition:transform .46s cubic-bezier(.32,1,.36,1);
   max-height:88%;overflow-y:auto;scrollbar-width:none;
 }
@@ -537,7 +524,7 @@ button{-webkit-focus-ring-color:transparent}
   max-width:50%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
   font-size:15.5px;font-weight:600;letter-spacing:-.01em;
 }
-.sub-body{flex:1;overflow-y:auto;overflow-x:hidden;padding:2px 18px calc(110px + env(safe-area-inset-bottom, 0px));scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.sub-body{flex:1;overflow-y:auto;overflow-x:hidden;padding:2px 18px 110px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .sub-body::-webkit-scrollbar{display:none}
 .sub-back{
   width:38px;height:38px;border-radius:999px;border:1px solid var(--line);background:var(--surface);
@@ -1499,20 +1486,20 @@ button{-webkit-focus-ring-color:transparent}
   </div>
 
   <div class="quote-preview" id="quotePreview" aria-live="polite"></div>
-  <div class="composer-dock" aria-hidden="true"></div>
-  <div class="composer" id="composer">
-    <button class="cbtn" id="voiceBtn"><svg class="ic"><use href="#i-mic" /></svg></button>
-    <div class="input-wrap">
-      <input id="chatInput" placeholder="iMessage" autocomplete="off">
+  <div class="chat-input-container" id="chatInputContainer">
+    <div class="composer" id="composer">
+      <button class="cbtn" id="voiceBtn"><svg class="ic"><use href="#i-mic" /></svg></button>
+      <div class="input-wrap">
+        <input id="chatInput" placeholder="iMessage" autocomplete="off">
+      </div>
+      <button class="hold" id="holdBtn">点击 录音</button>
+      <button class="cbtn emoji" id="emojiBtn"><svg class="ic"><use href="#i-smile" /></svg></button>
+      <button class="cbtn plus" id="plusBtn"><svg class="ic"><use href="#i-plus" /></svg></button>
+      <button class="cbtn send" id="sendBtn"><svg class="ic"><use href="#i-up" /></svg></button>
     </div>
-    <button class="hold" id="holdBtn">点击 录音</button>
-    <button class="cbtn emoji" id="emojiBtn"><svg class="ic"><use href="#i-smile" /></svg></button>
-    <button class="cbtn plus" id="plusBtn"><svg class="ic"><use href="#i-plus" /></svg></button>
-    <button class="cbtn send" id="sendBtn"><svg class="ic"><use href="#i-up" /></svg></button>
   </div>
 </div>
   <!-- 底部玻璃导航 -->
-  <div class="bottom-dock" aria-hidden="true"></div>
   <nav class="tabbar" id="tabbar">
     <button class="tab active" data-tab="chat">
       <span class="ico"><svg class="ic"><use href="#i-chat" /></svg></span>
